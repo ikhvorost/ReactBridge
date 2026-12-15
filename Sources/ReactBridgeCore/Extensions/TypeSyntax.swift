@@ -38,28 +38,18 @@ extension TypeSyntax {
       
       // Generic
       if let generic = identifier.genericArgumentClause {
-        switch swiftType {
-          case "Array":
-            if case .type(let type) = generic.arguments.first?.argument {
-              return .array(try type.objcType())
-            }
+        switch (swiftType, generic.arguments.first?.argument, generic.arguments.last?.argument) {
+          case ("Array", .type(let type)?, _):
+            return .array(try type.objcType())
             
-          case "Dictionary":
-            if case .type(let keyType) = generic.arguments.first?.argument,
-               case .type(let valueType) = generic.arguments.last?.argument
-            {
-              return .dictionary(try keyType.objcType(), try valueType.objcType())
-            }
+          case ("Dictionary", .type(let keyType)?, .type(let valueType)?):
+            return .dictionary(try keyType.objcType(), try valueType.objcType())
             
-          case "Set":
-            if case .type(let type) = generic.arguments.first?.argument {
-              return .set(try type.objcType())
-            }
+          case ("Set", .type(let type)?, _):
+            return .set(try type.objcType())
             
-          case "Optional":
-            if case .type(let type) = generic.arguments.first?.argument {
-              return .optional(try type.objcType())
-            }
+          case ("Optional", .type(let type)?, _):
+            return .optional(try type.objcType())
             
           default:
             throw Diagnostic(node: identifier.name, message: ErrorMessage.unsupportedType(typeName: swiftType))

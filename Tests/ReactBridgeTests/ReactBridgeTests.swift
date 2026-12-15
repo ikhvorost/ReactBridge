@@ -305,20 +305,20 @@ import Testing
 }
 
 func initializeModule(name: String) -> String {
-  ReactModule.isSwiftVersion63
-    ?
-      """
-      @section("__DATA,__mod_init_func")
-          static let initialize_\(name): @convention(c) () -> Void = {
-            RCTRegisterModule(\(name).self)
-          }
-      """
-    :
-      """
-      @objc static nonisolated func _registerModule() {
-            RCTRegisterModule(self)
-          }
-      """
+#if compiler(>=6.3)
+  """
+  @section("__DATA,__mod_init_func")
+      static let initialize_\(name): @convention(c) () -> Void = {
+        RCTRegisterModule(\(name).self)
+      }
+  """
+#else
+  """
+  @objc static nonisolated func _registerModule() {
+        RCTRegisterModule(self)
+      }
+  """
+#endif
 }
 
 @Suite struct ReactModuleTests {
