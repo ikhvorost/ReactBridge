@@ -47,14 +47,10 @@ extension ReactProperty: PeerMacro {
     in context: some MacroExpansionContext) 
   throws -> [DeclSyntax] {
     do {
-      // Error: var
-      guard let varDecl = declaration.as(VariableDeclSyntax.self) else {
+      // Error: var (the compiler already rejects peer macros on multiple bindings)
+      guard let varDecl = declaration.as(VariableDeclSyntax.self),
+            let item = varDecl.bindings.first else {
         throw Diagnostic(node: declaration, message: ErrorMessage.varOnly(macroName: "\(self)"))
-      }
-      
-      // Error: single var
-      guard varDecl.bindings.count == 1, let item = varDecl.bindings.first else {
-        throw Diagnostic(node: varDecl.bindings, message: ErrorMessage.varSingleOnly(macroName: "\(self)"))
       }
       
       let name = "\(item.pattern.trimmed)"

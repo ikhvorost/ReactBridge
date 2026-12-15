@@ -34,7 +34,6 @@ enum ErrorMessage: DiagnosticMessage {
   case funcOnly(macroName: String)
   case classOnly(macroName: String)
   case varOnly(macroName: String)
-  case varSingleOnly(macroName: String)
   case varNoType(name: String)
   case objcOnly(name: String)
   case mustInherit(className: String, superclassName: String)
@@ -50,7 +49,6 @@ enum ErrorMessage: DiagnosticMessage {
       case .funcOnly, 
           .classOnly,
           .varOnly,
-          .varSingleOnly,
           .varNoType,
           .objcOnly,
           .unsupportedType,
@@ -71,8 +69,6 @@ enum ErrorMessage: DiagnosticMessage {
       case .classOnly(let macroName):
         "@\(macroName) can only be applied to a class"
       case .varOnly(let macroName):
-        "@\(macroName) can only be applied to a variable"
-      case .varSingleOnly(let macroName):
         "@\(macroName) can only be applied to a single variable"
       case .varNoType(let name):
         "'\(name)' has not been given an explicit type"
