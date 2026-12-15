@@ -26,7 +26,9 @@
 #import <objc/runtime.h>
 #import "ReactBridgeUtils.h"
 
-@import SwiftCompiler;
+// Defined in ReactBridge.swift. ReactBridgeUtils is only linked as part of the ReactBridge product,
+// so the linker resolves this symbol.
+extern bool ReactBridge_isSwiftVersion63(void);
 
 #define let __auto_type const
 #define var __auto_type
@@ -59,7 +61,7 @@ static void class_performClassSelector(Class class, SEL selector) {
 __attribute__((constructor))
 static void load() {
   // Use module initialization functions (constructors) for Swift 6.3 or later
-  if (SwiftCompiler.isVersion63) {
+  if (ReactBridge_isSwiftVersion63()) {
     return;
   }
   

@@ -25,6 +25,7 @@
 
 import SwiftCompilerPlugin
 import SwiftSyntaxMacros
+import ReactBridgeCore
 
 
 @main
@@ -36,3 +37,11 @@ struct ReactBridgePlugin: CompilerPlugin {
     ReactProperty.self,
   ]
 }
+
+// The compiler resolves `#externalMacro(module: "ReactBridgeMacros", type: ...)` by the
+// fully qualified type name, so these subclasses give the implementations in `ReactBridgeCore`
+// names in this module. They inherit the macro conformances and `expansion` methods.
+final class ReactModule: ReactBridgeCore.ReactModule {}
+final class ReactView: ReactBridgeCore.ReactView {}
+final class ReactMethod: ReactBridgeCore.ReactMethod {}
+final class ReactProperty: ReactBridgeCore.ReactProperty {}

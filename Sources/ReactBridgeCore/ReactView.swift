@@ -26,15 +26,14 @@
 import SwiftSyntax
 import SwiftSyntaxMacros
 import SwiftDiagnostics
-import SwiftCompiler
 
 
-struct ReactView {
+open class ReactView {
 }
 
 extension ReactView: MemberMacro {
   
-  static func expansion(of node: AttributeSyntax, providingMembersOf declaration: some DeclGroupSyntax, conformingTo protocols: [TypeSyntax], in context: some MacroExpansionContext) throws -> [DeclSyntax] {
+  public static func expansion(of node: AttributeSyntax, providingMembersOf declaration: some DeclGroupSyntax, conformingTo protocols: [TypeSyntax], in context: some MacroExpansionContext) throws -> [DeclSyntax] {
     do {
       // Error: class
       guard let classDecl = declaration.as(ClassDeclSyntax.self) else {
@@ -48,7 +47,7 @@ extension ReactView: MemberMacro {
       }
       
       let jsName = node.arguments()["jsName"]?.stringValue ?? "\"\(className)\""
-      let initialize = SwiftCompiler.isVersion63()
+      let initialize = ReactModule.isSwiftVersion63
         ? ReactModule.initialize(name: className)
         : ReactModule.registerModule
       

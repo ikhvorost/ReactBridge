@@ -1,13 +1,12 @@
 import SwiftSyntaxMacros
 import SwiftSyntaxMacrosTestSupport
 import XCTest
-import SwiftCompiler
 
 // Macro implementations build for the host, so the corresponding module is not available when cross-compiling.
 // Cross-compiled tests may still make use of the macro itself in end-to-end tests.
-#if DEBUG && canImport(ReactBridgeMacros)
+#if DEBUG && canImport(ReactBridgeCore)
 
-@testable import ReactBridgeMacros
+@testable import ReactBridgeCore
 
 final class ReactMethodTests: XCTestCase {
   
@@ -306,7 +305,7 @@ final class ReactMethodTests: XCTestCase {
 }
 
 func initializeModule(name: String) -> String {
-  SwiftCompiler.isVersion63()
+  ReactModule.isSwiftVersion63
     ?
       """
       @section("__DATA,__mod_init_func")

@@ -26,6 +26,17 @@
 import Foundation
 @_exported import ReactBridgeUtils
 
+/// Reports to `ReactBridgeUtils.m` whether this library was compiled with Swift 6.3 or later.
+/// `@usableFromInline` gives the symbol public linkage without adding it to the public API.
+@usableFromInline
+@_cdecl("ReactBridge_isSwiftVersion63")
+func ReactBridge_isSwiftVersion63() -> Bool {
+#if compiler(>=6.3)
+  true
+#else
+  false
+#endif
+}
 
 /// The macro exports and registers a class as a native module for React Native.
 ///

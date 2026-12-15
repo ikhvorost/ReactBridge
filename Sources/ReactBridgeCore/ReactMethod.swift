@@ -34,7 +34,7 @@ fileprivate extension String {
   }
 }
 
-struct ReactMethod {
+open class ReactMethod {
 }
 
 extension ReactMethod: PeerMacro {
@@ -77,7 +77,7 @@ extension ReactMethod: PeerMacro {
     return selector
   }
 
-  static func expansion(
+  public static func expansion(
     of node: AttributeSyntax,
     providingPeersOf declaration: some DeclSyntaxProtocol,
     in context: some MacroExpansionContext)

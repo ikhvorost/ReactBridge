@@ -26,13 +26,21 @@
 import SwiftSyntax
 import SwiftSyntaxMacros
 import SwiftDiagnostics
-import SwiftCompiler
 
 
-struct ReactModule {
+open class ReactModule {
 }
 
 extension ReactModule: MemberMacro {
+
+  /// Swift 6.3 or later supports module initialization functions (`@section`)
+  static let isSwiftVersion63: Bool = {
+#if compiler(>=6.3)
+    true
+#else
+    false
+#endif
+  }()
 
   static func initialize(name: String) -> DeclSyntax {
     """
@@ -75,7 +83,7 @@ extension ReactModule: MemberMacro {
     """
   }
   
-  static func expansion(of node: AttributeSyntax, providingMembersOf declaration: some DeclGroupSyntax, conformingTo protocols: [TypeSyntax], in context: some MacroExpansionContext) throws -> [DeclSyntax] {
+  public static func expansion(of node: AttributeSyntax, providingMembersOf declaration: some DeclGroupSyntax, conformingTo protocols: [TypeSyntax], in context: some MacroExpansionContext) throws -> [DeclSyntax] {
     do {
       // Error: class
       guard let classDecl = declaration.as(ClassDeclSyntax.self) else {
@@ -102,7 +110,7 @@ extension ReactModule: MemberMacro {
       
       let jsName = arguments["jsName"]?.stringValue ?? "\"\(className)\""
       let mainQueueSetup = arguments["requiresMainQueueSetup"]?.boolValue == true
-      let initialize = SwiftCompiler.isVersion63()
+      let initialize = isSwiftVersion63
         ? initialize(name: className)
         : registerModule
       

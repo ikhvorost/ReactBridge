@@ -46,9 +46,14 @@ let package = Package(
     .macro(
       name: "ReactBridgeMacros",
       dependencies: [
-        "SwiftCompiler",
-        .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
+        "ReactBridgeCore",
         .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
+      ]
+    ),
+    .target(
+      name: "ReactBridgeCore",
+      dependencies: [
+        .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
       ]
     ),
     .target(
@@ -56,17 +61,12 @@ let package = Package(
       dependencies: ["ReactBridgeMacros", "ReactBridgeUtils"]
     ),
     .target(
-      name: "ReactBridgeUtils",
-      dependencies: ["SwiftCompiler"]
-    ),
-    .target(
-      name: "SwiftCompiler"
+      name: "ReactBridgeUtils"
     ),
     .testTarget(
       name: "ReactBridgeTests",
       dependencies: [
-        "ReactBridgeMacros",
-        "SwiftCompiler",
+        "ReactBridgeCore",
         .product(name: "SwiftSyntaxMacrosTestSupport", package: "swift-syntax")
       ]
     ),

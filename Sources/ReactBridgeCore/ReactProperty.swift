@@ -28,7 +28,7 @@ import SwiftSyntaxMacros
 import SwiftDiagnostics
 
 
-struct ReactProperty {
+open class ReactProperty {
 }
 
 extension ReactProperty: PeerMacro {
@@ -41,7 +41,7 @@ extension ReactProperty: PeerMacro {
     """
   }
   
-  static func expansion(
+  public static func expansion(
     of node: AttributeSyntax,
     providingPeersOf declaration: some DeclSyntaxProtocol,
     in context: some MacroExpansionContext) 
