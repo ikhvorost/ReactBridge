@@ -1,6 +1,6 @@
 import SwiftSyntaxMacros
 import SwiftSyntaxMacrosTestSupport
-import XCTest
+import Testing
 
 // Macro implementations build for the host, so the corresponding module is not available when cross-compiling.
 // Cross-compiled tests may still make use of the macro itself in end-to-end tests.
@@ -8,7 +8,7 @@ import XCTest
 
 @testable import ReactBridgeCore
 
-final class ReactMethodTests: XCTestCase {
+@Suite struct ReactMethodTests {
   
   let macros: [String: Macro.Type] = [
     "ReactMethod": ReactMethod.self,
@@ -22,12 +22,12 @@ final class ReactMethodTests: XCTestCase {
     """
   }
   
-  func test_diagnosticID() {
+  @Test func diagnosticID() {
     let diagnosticID = ErrorMessage.funcOnly(macroName: "ReactMethod").diagnosticID
-    XCTAssert("\(diagnosticID)" == #"MessageID(domain: "ReactBridge", id: "ReactBridge: @ReactMethod can only be applied to a func")"#)
+    #expect("\(diagnosticID)" == #"MessageID(domain: "ReactBridge", id: "ReactBridge: @ReactMethod can only be applied to a func")"#)
   }
   
-  func test_var() {
+  @Test func `var`() {
     let diagnostic = DiagnosticSpec(message: ErrorMessage.funcOnly(macroName: "ReactMethod").message, line: 2, column: 3)
     
     assertMacroExpansion(
@@ -48,7 +48,7 @@ final class ReactMethodTests: XCTestCase {
     )
   }
   
-  func test_objc() {
+  @Test func objc() {
     let diagnostic = DiagnosticSpec(message: ErrorMessage.objcOnly(name: "test").message, line: 2, column: 3)
     
     assertMacroExpansion(
@@ -69,7 +69,7 @@ final class ReactMethodTests: XCTestCase {
     )
   }
   
-  func test_default() {
+  @Test func `default`() {
     assertMacroExpansion(
       """
       class A {
@@ -187,7 +187,7 @@ final class ReactMethodTests: XCTestCase {
     )
   }
   
-  func test_timeInterval() {
+  @Test func timeInterval() {
     assertMacroExpansion(
       """
       class A {
@@ -209,7 +209,7 @@ final class ReactMethodTests: XCTestCase {
     )
   }
   
-  func test_params() {
+  @Test func params() {
     assertMacroExpansion(
       """
       class A {
@@ -231,7 +231,7 @@ final class ReactMethodTests: XCTestCase {
     )
   }
   
-  func test_nonSync() {
+  @Test func nonSync() {
     let nonSync = DiagnosticSpec(message: ErrorMessage.nonSync.message, line: 2, column: 3, severity: .warning)
     
     assertMacroExpansion(
@@ -256,7 +256,7 @@ final class ReactMethodTests: XCTestCase {
     )
   }
   
-  func test_mustBeClass() {
+  @Test func mustBeClass() {
     let mustBeClass = DiagnosticSpec(message: ErrorMessage.mustBeClass.message, line: 4, column: 18, severity: .error)
     
     assertMacroExpansion(
@@ -279,7 +279,7 @@ final class ReactMethodTests: XCTestCase {
     )
   }
 
-  func test_unsupportedType() {
+  @Test func unsupportedType() {
     let diagnostic = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "CGColor").message, line: 4, column: 20)
     
     assertMacroExpansion(
@@ -321,7 +321,7 @@ func initializeModule(name: String) -> String {
       """
 }
 
-final class ReactModuleTests: XCTestCase {
+@Suite struct ReactModuleTests {
   
   private let macros: [String: Macro.Type] = [
     "ReactModule": ReactModule.self
@@ -342,7 +342,7 @@ final class ReactModuleTests: XCTestCase {
     """
   }
   
-  func test_struct() {
+  @Test func `struct`() {
     let diagnostic = DiagnosticSpec(message: ErrorMessage.classOnly(macroName: "ReactModule").message, line: 1, column: 1)
         
     assertMacroExpansion(
@@ -359,7 +359,7 @@ final class ReactModuleTests: XCTestCase {
     )
   }
   
-  func test_NSObject() {
+  @Test func NSObject() {
     let diagnostic = DiagnosticSpec(message: ErrorMessage.mustInherit(className: "Module", superclassName: "NSObject").message, line: 2, column: 7)
     
     assertMacroExpansion(
@@ -376,7 +376,7 @@ final class ReactModuleTests: XCTestCase {
     )
   }
   
-  func test_RCTBridgeModule() {
+  @Test func RCTBridgeModule() {
     let diagnostic = DiagnosticSpec(message: ErrorMessage.mustConform(className: "Module", protocolName: "RCTBridgeModule").message, line: 2, column: 7)
     
     assertMacroExpansion(
@@ -393,7 +393,7 @@ final class ReactModuleTests: XCTestCase {
     )
   }
   
-  func test_default() {
+  @Test func `default`() {
     assertMacroExpansion(
       """
       @ReactModule
@@ -410,7 +410,7 @@ final class ReactModuleTests: XCTestCase {
     )
   }
   
-  func test_RCTEventEmitter() {
+  @Test func RCTEventEmitter() {
     assertMacroExpansion(
       """
       @ReactModule
@@ -427,7 +427,7 @@ final class ReactModuleTests: XCTestCase {
     )
   }
   
-  func test_params() {
+  @Test func params() {
     assertMacroExpansion(
       """
       @ReactModule(jsName: "Module2", requiresMainQueueSetup: true, methodQueue: .main)
@@ -449,7 +449,7 @@ final class ReactModuleTests: XCTestCase {
   }
 }
 
-final class ReactPropertyTests: XCTestCase {
+@Suite struct ReactPropertyTests {
   let macros: [String: Macro.Type] = [
     "ReactProperty": ReactProperty.self,
   ]
@@ -462,7 +462,7 @@ final class ReactPropertyTests: XCTestCase {
     """
   }
   
-  func test_func() {
+  @Test func `func`() {
     let diagnostic = DiagnosticSpec(message: ErrorMessage.varOnly(macroName: "ReactProperty").message, line: 2, column: 3)
     
     assertMacroExpansion(
@@ -483,7 +483,7 @@ final class ReactPropertyTests: XCTestCase {
     )
   }
   
-  func test_no_type() {
+  @Test func noType() {
     let diagnostic = DiagnosticSpec(message: ErrorMessage.varNoType(name: "a").message, line: 3, column: 7)
     
     assertMacroExpansion(
@@ -504,7 +504,7 @@ final class ReactPropertyTests: XCTestCase {
     )
   }
   
-  func test_multiple() {
+  @Test func multiple() {
     // SwiftSyntaxMacroExpansion
     enum MacroApplicationError: String {
       //case accessorMacroOnVariableWithMultipleBindings = "accessor macro can only be applied to a single variable"
@@ -532,7 +532,7 @@ final class ReactPropertyTests: XCTestCase {
     )
   }
   
-  func test_unsupported() {
+  @Test func unsupported() {
     let unsupported1 = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "MyType").message, line: 3, column: 10)
     let unsupported2 = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "CGColor").message, line: 6, column: 14)
     let unsupported3 = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "(Int, String)").message, line: 9, column: 14)
@@ -568,7 +568,7 @@ final class ReactPropertyTests: XCTestCase {
     )
   }
   
-  func test_default() {
+  @Test func `default`() {
     assertMacroExpansion(
       """
       class View {
@@ -660,7 +660,7 @@ final class ReactPropertyTests: XCTestCase {
     )
   }
   
-  func test_custom() {
+  @Test func custom() {
     assertMacroExpansion(
       """
       class View {
@@ -681,7 +681,7 @@ final class ReactPropertyTests: XCTestCase {
   }
 }
 
-final class ReactViewTests: XCTestCase {
+@Suite struct ReactViewTests {
   let macros: [String: Macro.Type] = [
     "ReactView": ReactView.self,
   ]
@@ -705,7 +705,7 @@ final class ReactViewTests: XCTestCase {
     """
   }
   
-  func test_struct() {
+  @Test func `struct`() {
     let diagnostic = DiagnosticSpec(message: ErrorMessage.classOnly(macroName: "ReactView").message, line: 1, column: 1)
     
     assertMacroExpansion(
@@ -722,7 +722,7 @@ final class ReactViewTests: XCTestCase {
     )
   }
   
-  func test_RCTViewManager() {
+  @Test func RCTViewManager() {
     let diagnostic = DiagnosticSpec(message: ErrorMessage.mustInherit(className: "View", superclassName: "RCTViewManager").message, line: 2, column: 7, severity: .error)
     
     assertMacroExpansion(
@@ -739,7 +739,7 @@ final class ReactViewTests: XCTestCase {
     )
   }
   
-  func test_default() {
+  @Test func `default`() {
     assertMacroExpansion(
       """
       @ReactView
@@ -756,7 +756,7 @@ final class ReactViewTests: XCTestCase {
     )
   }
   
-  func test_RNCWebViewManager() {
+  @Test func RNCWebViewManager() {
     assertMacroExpansion(
       """
       @ReactView
@@ -773,7 +773,7 @@ final class ReactViewTests: XCTestCase {
     )
   }
   
-  func test_params() {
+  @Test func params() {
     assertMacroExpansion(
       """
       @ReactView(jsName: "MyView")
