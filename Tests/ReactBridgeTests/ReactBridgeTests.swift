@@ -336,6 +336,30 @@ import Testing
     )
   }
   
+  @Test func moreTypes() {
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class A {
+        @ReactMethod
+        @objc
+        func test(a: Float32, b: Float64, c: IndexSet, d: Locale, e: TimeZone, f: CGAffineTransform, g: UIEdgeInsets, h: CGColor, i: AnyHashable) {}
+      }
+      """,
+      expandedSource:
+      """
+      @ReactModule
+      class A {
+        @objc
+        func test(a: Float32, b: Float64, c: IndexSet, d: Locale, e: TimeZone, f: CGAffineTransform, g: UIEdgeInsets, h: CGColor, i: AnyHashable) {}
+      
+        \(rct_export(name: "test", selector: "testWithA:(float)a b:(double)b c:(NSIndexSet * _Nonnull)c d:(NSLocale * _Nonnull)d e:(NSTimeZone * _Nonnull)e f:(CGAffineTransform)f g:(UIEdgeInsets)g h:(CGColor)h i:(id  _Nonnull)i"))
+      }
+      """,
+      macros: macros
+    )
+  }
+  
   @Test func timeInterval() {
     assertMacroExpansion(
       """
@@ -517,7 +541,7 @@ import Testing
   }
 
   @Test func unsupportedType() {
-    let diagnostic = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "CGColor").message, line: 5, column: 20)
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "Decimal").message, line: 5, column: 20)
     
     assertMacroExpansion(
       """
@@ -525,7 +549,7 @@ import Testing
       class A {
         @ReactMethod
         @objc
-        func test(color: CGColor) {}
+        func test(color: Decimal) {}
       }
       """,
       expandedSource:
@@ -533,7 +557,7 @@ import Testing
       @ReactModule
       class A {
         @objc
-        func test(color: CGColor) {}
+        func test(color: Decimal) {}
       }
       """,
       diagnostics: [diagnostic],
@@ -866,7 +890,7 @@ func initializeModule(name: String) -> String {
   
   @Test func unsupported() {
     let unsupported1 = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "MyType").message, line: 4, column: 10)
-    let unsupported2 = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "CGColor").message, line: 7, column: 14)
+    let unsupported2 = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "Decimal").message, line: 7, column: 14)
     let unsupported3 = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "(Int, String)").message, line: 10, column: 14)
     let unsupported4 = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "((Int) -> Void)").message, line: 13, column: 10)
     
@@ -878,7 +902,7 @@ func initializeModule(name: String) -> String {
         var a: MyType<Int>?
       
         @ReactProperty
-        var color: CGColor?
+        var color: Decimal?
       
         @ReactProperty
         var tuple: (Int, String)?
@@ -892,7 +916,7 @@ func initializeModule(name: String) -> String {
       @ReactView
       class View {
         var a: MyType<Int>?
-        var color: CGColor?
+        var color: Decimal?
         var tuple: (Int, String)?
         var f: ((Int) -> Void)?
       }

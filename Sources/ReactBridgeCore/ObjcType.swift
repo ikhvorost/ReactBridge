@@ -29,7 +29,7 @@ import SwiftDiagnostics
 
 
 fileprivate let objectMap: [String : [String]] = [
-  "id": ["Any", "AnyObject"],
+  "id": ["Any", "AnyObject", "AnyHashable"],
   "NSString": ["String"],
   "NSNumber": [],
   "NSObject": [],
@@ -37,6 +37,9 @@ fileprivate let objectMap: [String : [String]] = [
   "NSData": ["Data"],
   "NSURL": ["URL"],
   "NSURLRequest": ["URLRequest"],
+  "NSIndexSet": ["IndexSet"],
+  "NSLocale": ["Locale"],
+  "NSTimeZone": ["TimeZone"],
   "NSArray": ["NSMutableArray"],
   "NSDictionary": ["NSMutableDictionary"],
   "NSSet": ["NSMutableSet"],
@@ -48,15 +51,19 @@ fileprivate let numberMap: [String : [String]] = [
   "BOOL": ["Bool"],
   "NSInteger": ["Int", "Int8", "Int16", "Int32", "Int64"],
   "NSUInteger": ["UInt", "UInt8", "UInt16", "UInt32", "UInt64"],
-  "float": ["Float"],
+  "float": ["Float", "Float32"],
   "CGFloat": [],
-  "double": ["Double", "TimeInterval"],
+  "double": ["Double", "Float64", "TimeInterval"],
 ]
 
 fileprivate let structMap: [String : [String]] = [
   "CGPoint": [],
   "CGSize": [],
   "CGRect": [],
+  "CGAffineTransform": [],
+  "UIEdgeInsets": [],
+  // `CGColor` is a pointer (`CGColorRef`) in Objective-C, but React Native converts it by the `CGColor` name.
+  "CGColor": [],
 ]
 
 fileprivate let blockMap: [String : [String]] = [
