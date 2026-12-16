@@ -42,8 +42,10 @@ extension ReactView: MemberMacro {
       
       let className = "\(classDecl.name.trimmed)"
       
-      guard classDecl.inheritanceClause != nil else {
-        throw Diagnostic(node: classDecl.name, message: ErrorMessage.mustInherit(className: className, superclassName: "RCTViewManager"))
+      // The superclass is the first inherited type. `NSObject` can't be a view manager,
+      // other classes can't be checked since they might be subclasses of `RCTViewManager`.
+      guard let superclass = classDecl.inheritanceClause?.typeNames.first, superclass != "NSObject" else {
+        throw Diagnostic(node: classDecl.name, message: ErrorMessage.mustInherit(className: className, superclassName: "RCTViewManager", orExisting: "view manager"))
       }
       
       // Error: nil argument

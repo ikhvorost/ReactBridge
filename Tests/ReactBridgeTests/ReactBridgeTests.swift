@@ -648,7 +648,7 @@ func initializeModule(name: String) -> String {
   }
   
   @Test func NSObject() {
-    let diagnostic = DiagnosticSpec(message: ErrorMessage.mustInherit(className: "Module", superclassName: "NSObject", orExistingModule: true).message, line: 2, column: 7)
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.mustInherit(className: "Module", superclassName: "NSObject", orExisting: "module").message, line: 2, column: 7)
     
     assertMacroExpansion(
       """
@@ -1165,7 +1165,7 @@ func initializeModule(name: String) -> String {
   }
   
   @Test func RCTViewManager() {
-    let diagnostic = DiagnosticSpec(message: ErrorMessage.mustInherit(className: "View", superclassName: "RCTViewManager").message, line: 2, column: 7, severity: .error)
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.mustInherit(className: "View", superclassName: "RCTViewManager", orExisting: "view manager").message, line: 2, column: 7, severity: .error)
     
     assertMacroExpansion(
       """
@@ -1175,6 +1175,23 @@ func initializeModule(name: String) -> String {
       expandedSource:
       """
       class View {}
+      """,
+      diagnostics: [diagnostic],
+      macros: macros
+    )
+  }
+  
+  @Test func NSObject() {
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.mustInherit(className: "View", superclassName: "RCTViewManager", orExisting: "view manager").message, line: 2, column: 7, severity: .error)
+    
+    assertMacroExpansion(
+      """
+      @ReactView
+      class View: NSObject {}
+      """,
+      expandedSource:
+      """
+      class View: NSObject {}
       """,
       diagnostics: [diagnostic],
       macros: macros
