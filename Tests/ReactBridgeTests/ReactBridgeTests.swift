@@ -315,6 +315,54 @@ import Testing
     )
   }
   
+  @Test func unsupportedFuncs() {
+    let diagnostics = [
+      DiagnosticSpec(message: ErrorMessage.unsupportedFunc(name: "a", modifier: "static").message, line: 5, column: 3),
+      DiagnosticSpec(message: ErrorMessage.unsupportedFunc(name: "b", modifier: "class").message, line: 9, column: 3),
+      DiagnosticSpec(message: ErrorMessage.unsupportedFunc(name: "c", modifier: "async").message, line: 13, column: 12),
+      DiagnosticSpec(message: ErrorMessage.unsupportedFunc(name: "d", modifier: "throws").message, line: 17, column: 12),
+    ]
+    
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class A {
+        @ReactMethod
+        @objc
+        static func a() {}
+      
+        @ReactMethod
+        @objc
+        class func b() {}
+      
+        @ReactMethod
+        @objc
+        func c() async {}
+      
+        @ReactMethod
+        @objc
+        func d() throws {}
+      }
+      """,
+      expandedSource:
+      """
+      @ReactModule
+      class A {
+        @objc
+        static func a() {}
+        @objc
+        class func b() {}
+        @objc
+        func c() async {}
+        @objc
+        func d() throws {}
+      }
+      """,
+      diagnostics: diagnostics,
+      macros: macros
+    )
+  }
+  
   @Test func `extension`() {
     assertMacroExpansion(
       """

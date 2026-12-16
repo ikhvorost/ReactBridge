@@ -46,6 +46,8 @@ enum ErrorMessage: DiagnosticMessage {
   case viewOnly(macroName: String)
   case nilArgument(name: String)
   case genericClass(macroName: String)
+  /// `modifier` is `static`, `class`, `async`, `throws` or `rethrows`.
+  case unsupportedFunc(name: String, modifier: String)
   
   // Warnings
   case nonSync
@@ -63,6 +65,7 @@ enum ErrorMessage: DiagnosticMessage {
           .viewOnly,
           .nilArgument,
           .genericClass,
+          .unsupportedFunc,
           .mustInherit,
           .mustConform,
           .mustBeClass:
@@ -97,6 +100,8 @@ enum ErrorMessage: DiagnosticMessage {
         "@\(macroName) can only be used in a class marked with @ReactModule or @ReactView"
       case .genericClass(let macroName):
         "@\(macroName) can't be applied to a generic class"
+      case .unsupportedFunc(let name, let modifier):
+        "'\(name)' can't be exported: '\(modifier)' functions are not supported"
       case .nilArgument(let name):
         "'\(name)' can't be nil, omit the argument to use the default value"
       case .viewOnly(let macroName):

@@ -120,6 +120,20 @@ extension ReactMethod: PeerMacro {
     return selector
   }
 
+  /// The first `static`, `class`, `async` or `throws` keyword of the function, if any.
+  private static func unsupportedModifier(of funcDecl: FunctionDeclSyntax) -> (node: Syntax, name: String)? {
+    if let modifier = funcDecl.modifiers.first(where: { $0.name.tokenKind == .keyword(.static) || $0.name.tokenKind == .keyword(.class) }) {
+      return (Syntax(modifier), modifier.name.text)
+    }
+    if let async = funcDecl.signature.effectSpecifiers?.asyncSpecifier {
+      return (Syntax(async), async.text)
+    }
+    if let throwsClause = funcDecl.signature.effectSpecifiers?.throwsClause {
+      return (Syntax(throwsClause), throwsClause.throwsSpecifier.text)
+    }
+    return nil
+  }
+
   public static func expansion(
     of node: AttributeSyntax,
     providingPeersOf declaration: some DeclSyntaxProtocol,
@@ -144,6 +158,11 @@ extension ReactMethod: PeerMacro {
       guard funcDecl.attributes.isObjc else {
         let funcName = "\(funcDecl.name.trimmed)"
         throw Diagnostic(node: funcDecl, message: ErrorMessage.objcOnly(name: funcName))
+      }
+      
+      // Error: static, class, async, throws (React Native calls instance methods with a fixed signature)
+      if let (node, modifier) = unsupportedModifier(of: funcDecl) {
+        throw Diagnostic(node: node, message: ErrorMessage.unsupportedFunc(name: "\(funcDecl.name.trimmed)", modifier: modifier))
       }
     
       let objcName = try objcSelector(funcDecl: funcDecl)
