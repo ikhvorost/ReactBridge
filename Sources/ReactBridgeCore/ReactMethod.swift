@@ -125,6 +125,11 @@ extension ReactMethod: PeerMacro {
         throw Diagnostic(node: declaration, message: ErrorMessage.funcOnly(macroName: "\(self)"))
       }
       
+      // Error: @ReactModule or @ReactView
+      guard context.isInside(attributes: ["ReactModule", "ReactView"]) else {
+        throw Diagnostic(node: node, message: ErrorMessage.moduleOnly(macroName: "\(self)"))
+      }
+      
       // Error: @objc
       guard funcDecl.attributes.isObjc else {
         let funcName = "\(funcDecl.name.trimmed)"
@@ -139,8 +144,8 @@ extension ReactMethod: PeerMacro {
       let jsName = arguments["jsName"]?.stringValue ?? "\"\(funcName)\""
       let isSync = arguments["isSync"]?.boolValue == true
       
-      // Return type
-      if let returnType = funcDecl.signature.returnClause?.type {
+      // Return type: `Void` and `()` mean no return value
+      if let returnType = funcDecl.signature.returnClause?.type, returnType.isVoid == false {
         if isSync == false {
           // Warning: isSync
           let diagnostic = Diagnostic(node: node, message: ErrorMessage.nonSync)
@@ -148,7 +153,7 @@ extension ReactMethod: PeerMacro {
         }
         
         let objcType = try returnType.objcType()
-        guard case .object = objcType else {
+        guard objcType.isObject else {
           throw Diagnostic(node: returnType, message: ErrorMessage.mustBeClass)
         }
       }

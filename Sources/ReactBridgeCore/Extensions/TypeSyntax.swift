@@ -29,6 +29,17 @@ import SwiftDiagnostics
 
 extension TypeSyntax {
   
+  /// `Void` or `()`
+  var isVoid: Bool {
+    if let identifier = self.as(IdentifierTypeSyntax.self) {
+      return identifier.name.text == "Void" && identifier.genericArgumentClause == nil
+    }
+    if let tuple = self.as(TupleTypeSyntax.self) {
+      return tuple.elements.isEmpty
+    }
+    return false
+  }
+  
   func objcType() throws -> ObjcType {
     if let attributed = self.as(AttributedTypeSyntax.self) {
       return try attributed.baseType.objcType()

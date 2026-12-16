@@ -41,6 +41,8 @@ enum ErrorMessage: DiagnosticMessage {
   case mustBeClass
   case unsupportedType(typeName: String)
   case duplicateMethodName(name: String)
+  case moduleOnly(macroName: String)
+  case viewOnly(macroName: String)
   
   // Warnings
   case nonSync
@@ -54,6 +56,8 @@ enum ErrorMessage: DiagnosticMessage {
           .objcOnly,
           .unsupportedType,
           .duplicateMethodName,
+          .moduleOnly,
+          .viewOnly,
           .mustInherit,
           .mustConform,
           .mustBeClass:
@@ -84,6 +88,10 @@ enum ErrorMessage: DiagnosticMessage {
         "Return type must be any class type or 'Any'"
       case .unsupportedType(let typeName):
         "'\(typeName)' type is not supported"
+      case .moduleOnly(let macroName):
+        "@\(macroName) can only be used in a class marked with @ReactModule or @ReactView"
+      case .viewOnly(let macroName):
+        "@\(macroName) can only be used in a class marked with @ReactView"
       case .duplicateMethodName(let name):
         "Method name \(name) is used more than once, specify a unique method name or jsName"
         

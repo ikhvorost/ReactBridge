@@ -28,10 +28,11 @@ import Testing
   }
   
   @Test func `var`() {
-    let diagnostic = DiagnosticSpec(message: ErrorMessage.funcOnly(macroName: "ReactMethod").message, line: 2, column: 3)
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.funcOnly(macroName: "ReactMethod").message, line: 3, column: 3)
     
     assertMacroExpansion(
       """
+      @ReactModule
       class A {
         @ReactMethod
         var name: String
@@ -39,6 +40,7 @@ import Testing
       """,
       expandedSource:
       """
+      @ReactModule
       class A {
         var name: String
       }
@@ -49,10 +51,11 @@ import Testing
   }
   
   @Test func objc() {
-    let diagnostic = DiagnosticSpec(message: ErrorMessage.objcOnly(name: "test").message, line: 2, column: 3)
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.objcOnly(name: "test").message, line: 3, column: 3)
     
     assertMacroExpansion(
       """
+      @ReactModule
       class A {
         @ReactMethod
         func test() {}
@@ -60,6 +63,7 @@ import Testing
       """,
       expandedSource:
       """
+      @ReactModule
       class A {
         func test() {}
       }
@@ -72,6 +76,7 @@ import Testing
   @Test func `default`() {
     assertMacroExpansion(
       """
+      @ReactModule
       class A {
         @ReactMethod
         @objc
@@ -128,6 +133,7 @@ import Testing
       """,
       expandedSource:
       """
+      @ReactModule
       class A {
         @objc
         func test(count: Int) {}
@@ -190,6 +196,7 @@ import Testing
   @Test func firstLabelWithDifferentParamName() {
     assertMacroExpansion(
       """
+      @ReactModule
       class A {
         @ReactMethod
         @objc
@@ -214,6 +221,7 @@ import Testing
       """,
       expandedSource:
       """
+      @ReactModule
       class A {
         @objc
         func test(title name: String) {}
@@ -244,6 +252,7 @@ import Testing
   @Test func objcSelector() {
     assertMacroExpansion(
       """
+      @ReactModule
       class A {
         @ReactMethod
         @objc(createEvent:at:)
@@ -260,6 +269,7 @@ import Testing
       """,
       expandedSource:
       """
+      @ReactModule
       class A {
         @objc(createEvent:at:)
         func create(title: String, location: String) {}
@@ -279,9 +289,57 @@ import Testing
     )
   }
   
+  @Test func moduleOnly() {
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.moduleOnly(macroName: "ReactMethod").message, line: 2, column: 3)
+    
+    assertMacroExpansion(
+      """
+      class A {
+        @ReactMethod
+        @objc
+        func test() {}
+      }
+      """,
+      expandedSource:
+      """
+      class A {
+        @objc
+        func test() {}
+      }
+      """,
+      diagnostics: [diagnostic],
+      macros: macros
+    )
+  }
+  
+  @Test func reactView() {
+    assertMacroExpansion(
+      """
+      @ReactView
+      class A {
+        @ReactMethod
+        @objc
+        func test() {}
+      }
+      """,
+      expandedSource:
+      """
+      @ReactView
+      class A {
+        @objc
+        func test() {}
+      
+        \(rct_export(name: "test", selector: "test"))
+      }
+      """,
+      macros: macros
+    )
+  }
+  
   @Test func timeInterval() {
     assertMacroExpansion(
       """
+      @ReactModule
       class A {
         @ReactMethod
         @objc
@@ -290,6 +348,7 @@ import Testing
       """,
       expandedSource:
       """
+      @ReactModule
       class A {
         @objc
         func test(start: TimeInterval) {}
@@ -304,6 +363,7 @@ import Testing
   @Test func params() {
     assertMacroExpansion(
       """
+      @ReactModule
       class A {
         @ReactMethod(jsName: "add", isSync: true)
         @objc
@@ -312,6 +372,7 @@ import Testing
       """,
       expandedSource:
       """
+      @ReactModule
       class A {
         @objc
         func test(count: Int) {}
@@ -324,10 +385,11 @@ import Testing
   }
   
   @Test func nonSync() {
-    let nonSync = DiagnosticSpec(message: ErrorMessage.nonSync.message, line: 2, column: 3, severity: .warning)
+    let nonSync = DiagnosticSpec(message: ErrorMessage.nonSync.message, line: 3, column: 3, severity: .warning)
     
     assertMacroExpansion(
       """
+      @ReactModule
       class A {
         @ReactMethod
         @objc
@@ -336,6 +398,7 @@ import Testing
       """,
       expandedSource:
       """
+      @ReactModule
       class A {
         @objc
         func test() -> String {}
@@ -349,10 +412,11 @@ import Testing
   }
   
   @Test func mustBeClass() {
-    let mustBeClass = DiagnosticSpec(message: ErrorMessage.mustBeClass.message, line: 4, column: 18, severity: .error)
+    let mustBeClass = DiagnosticSpec(message: ErrorMessage.mustBeClass.message, line: 5, column: 18, severity: .error)
     
     assertMacroExpansion(
       """
+      @ReactModule
       class A {
         @ReactMethod(isSync: true)
         @objc
@@ -361,6 +425,7 @@ import Testing
       """,
       expandedSource:
       """
+      @ReactModule
       class A {
         @objc
         func test() -> Int {}
@@ -371,11 +436,92 @@ import Testing
     )
   }
 
+  @Test func syncReturnTypes() {
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class A {
+        @ReactMethod(isSync: true)
+        @objc
+        func test() -> String? {}
+      
+        @ReactMethod(isSync: true)
+        @objc
+        func test() -> [String] {}
+      
+        @ReactMethod(isSync: true)
+        @objc
+        func test() -> [String : Int]? {}
+      
+        @ReactMethod(isSync: true)
+        @objc
+        func test() -> Set<String> {}
+      }
+      """,
+      expandedSource:
+      """
+      @ReactModule
+      class A {
+        @objc
+        func test() -> String? {}
+      
+        \(rct_export(name: "test", selector: "test", isSync: true))
+        @objc
+        func test() -> [String] {}
+      
+        \(rct_export(name: "test", selector: "test", isSync: true))
+        @objc
+        func test() -> [String : Int]? {}
+      
+        \(rct_export(name: "test", selector: "test", isSync: true))
+        @objc
+        func test() -> Set<String> {}
+      
+        \(rct_export(name: "test", selector: "test", isSync: true))
+      }
+      """,
+      macros: macros
+    )
+  }
+  
+  @Test func voidReturnType() {
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class A {
+        @ReactMethod
+        @objc
+        func test() -> Void {}
+      
+        @ReactMethod
+        @objc
+        func test() -> () {}
+      }
+      """,
+      expandedSource:
+      """
+      @ReactModule
+      class A {
+        @objc
+        func test() -> Void {}
+      
+        \(rct_export(name: "test", selector: "test"))
+        @objc
+        func test() -> () {}
+      
+        \(rct_export(name: "test", selector: "test"))
+      }
+      """,
+      macros: macros
+    )
+  }
+
   @Test func unsupportedType() {
-    let diagnostic = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "CGColor").message, line: 4, column: 20)
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "CGColor").message, line: 5, column: 20)
     
     assertMacroExpansion(
       """
+      @ReactModule
       class A {
         @ReactMethod
         @objc
@@ -384,6 +530,7 @@ import Testing
       """,
       expandedSource:
       """
+      @ReactModule
       class A {
         @objc
         func test(color: CGColor) {}
@@ -621,10 +768,11 @@ func initializeModule(name: String) -> String {
   }
   
   @Test func `func`() {
-    let diagnostic = DiagnosticSpec(message: ErrorMessage.varOnly(macroName: "ReactProperty").message, line: 2, column: 3)
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.varOnly(macroName: "ReactProperty").message, line: 3, column: 3)
     
     assertMacroExpansion(
       """
+      @ReactView
       class View {
         @ReactProperty
         func hide() {}
@@ -632,6 +780,7 @@ func initializeModule(name: String) -> String {
       """,
       expandedSource:
       """
+      @ReactView
       class View {
         func hide() {}
       }
@@ -641,11 +790,33 @@ func initializeModule(name: String) -> String {
     )
   }
   
-  @Test func noType() {
-    let diagnostic = DiagnosticSpec(message: ErrorMessage.varNoType(name: "a").message, line: 3, column: 7)
+  @Test func viewOnly() {
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.viewOnly(macroName: "ReactProperty").message, line: 2, column: 3)
     
     assertMacroExpansion(
       """
+      class View {
+        @ReactProperty
+        var a: Int
+      }
+      """,
+      expandedSource:
+      """
+      class View {
+        var a: Int
+      }
+      """,
+      diagnostics: [diagnostic],
+      macros: macros
+    )
+  }
+  
+  @Test func noType() {
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.varNoType(name: "a").message, line: 4, column: 7)
+    
+    assertMacroExpansion(
+      """
+      @ReactView
       class View {
         @ReactProperty
         let a = 10
@@ -653,6 +824,7 @@ func initializeModule(name: String) -> String {
       """,
       expandedSource:
       """
+      @ReactView
       class View {
         let a = 10
       }
@@ -670,10 +842,11 @@ func initializeModule(name: String) -> String {
       //case malformedAccessor = "macro returned a malformed accessor. Accessors should start with an introducer like 'get' or 'set'."
     }
     
-    let diagnostic = DiagnosticSpec(message: MacroApplicationError.peerMacroOnVariableWithMultipleBindings.rawValue, line: 2, column: 3)
+    let diagnostic = DiagnosticSpec(message: MacroApplicationError.peerMacroOnVariableWithMultipleBindings.rawValue, line: 3, column: 3)
     
     assertMacroExpansion(
       """
+      @ReactView
       class View {
         @ReactProperty
         let a: Int = 10, b: Int = 20
@@ -681,6 +854,7 @@ func initializeModule(name: String) -> String {
       """,
       expandedSource:
       """
+      @ReactView
       class View {
         let a: Int = 10, b: Int = 20
       }
@@ -691,13 +865,14 @@ func initializeModule(name: String) -> String {
   }
   
   @Test func unsupported() {
-    let unsupported1 = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "MyType").message, line: 3, column: 10)
-    let unsupported2 = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "CGColor").message, line: 6, column: 14)
-    let unsupported3 = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "(Int, String)").message, line: 9, column: 14)
-    let unsupported4 = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "((Int) -> Void)").message, line: 12, column: 10)
+    let unsupported1 = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "MyType").message, line: 4, column: 10)
+    let unsupported2 = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "CGColor").message, line: 7, column: 14)
+    let unsupported3 = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "(Int, String)").message, line: 10, column: 14)
+    let unsupported4 = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "((Int) -> Void)").message, line: 13, column: 10)
     
     assertMacroExpansion(
       """
+      @ReactView
       class View {
         @ReactProperty
         var a: MyType<Int>?
@@ -714,6 +889,7 @@ func initializeModule(name: String) -> String {
       """,
       expandedSource:
       """
+      @ReactView
       class View {
         var a: MyType<Int>?
         var color: CGColor?
@@ -729,6 +905,7 @@ func initializeModule(name: String) -> String {
   @Test func `default`() {
     assertMacroExpansion(
       """
+      @ReactView
       class View {
         @ReactProperty
         var id: Int?
@@ -772,6 +949,7 @@ func initializeModule(name: String) -> String {
       """,
       expandedSource:
       """
+      @ReactView
       class View {
         var id: Int?
       
@@ -821,6 +999,7 @@ func initializeModule(name: String) -> String {
   @Test func custom() {
     assertMacroExpansion(
       """
+      @ReactView
       class View {
         @ReactProperty(isCustom: true)
         var alpha: Double?
@@ -828,6 +1007,7 @@ func initializeModule(name: String) -> String {
       """,
       expandedSource:
       """
+      @ReactView
       class View {
         var alpha: Double?
       

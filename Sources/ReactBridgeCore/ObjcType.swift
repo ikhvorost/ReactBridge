@@ -109,6 +109,20 @@ indirect enum ObjcType {
     }
   }
   
+  /// Whether the type is bridged to an Objective-C object (a class instance, not a number, struct or block).
+  var isObject: Bool {
+    switch self {
+      case .object, .array, .dictionary, .set:
+        return true
+        
+      case .optional(let type):
+        return type.isObject
+        
+      case .number, .struct, .block:
+        return false
+    }
+  }
+  
   func text(root: Bool = false, container: Bool = false) -> String {
     let nonnull = root ? " _Nonnull" : ""
     

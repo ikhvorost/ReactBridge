@@ -53,6 +53,11 @@ extension ReactProperty: PeerMacro {
         throw Diagnostic(node: declaration, message: ErrorMessage.varOnly(macroName: "\(self)"))
       }
       
+      // Error: @ReactView
+      guard context.isInside(attributes: ["ReactView"]) else {
+        throw Diagnostic(node: node, message: ErrorMessage.viewOnly(macroName: "\(self)"))
+      }
+      
       let name = "\(item.pattern.trimmed)"
       
       // Error: no type
