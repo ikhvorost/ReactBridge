@@ -464,6 +464,72 @@ func initializeModule(name: String) -> String {
     )
   }
   
+  @Test func duplicateMethodName() {
+    let diagnostics = [
+      DiagnosticSpec(message: ErrorMessage.duplicateMethodName(name: "\"test\"").message, line: 6, column: 3),
+      DiagnosticSpec(message: ErrorMessage.duplicateMethodName(name: "\"test\"").message, line: 9, column: 3),
+    ]
+    
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class Module: NSObject, RCTBridgeModule {
+        @ReactMethod
+        @objc func test(count: Int) {}
+      
+        @ReactMethod
+        @objc func test(title: String, location: String) {}
+      
+        @ReactMethod
+        @objc func test(_ a: Int, _ b: Int, _ c: Int) {}
+      }
+      """,
+      expandedSource:
+      """
+      class Module: NSObject, RCTBridgeModule {
+        @ReactMethod
+        @objc func test(count: Int) {}
+      
+        @ReactMethod
+        @objc func test(title: String, location: String) {}
+      
+        @ReactMethod
+        @objc func test(_ a: Int, _ b: Int, _ c: Int) {}
+      \(methods(className: "Module"))
+      }
+      """,
+      diagnostics: diagnostics,
+      macros: macros
+    )
+  }
+  
+  @Test func uniqueMethodNames() {
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class Module: NSObject, RCTBridgeModule {
+        @ReactMethod(jsName: "testCount")
+        @objc func test(count: Int) {}
+      
+        @ReactMethod
+        @objc func test(title: String) {}
+      }
+      """,
+      expandedSource:
+      """
+      class Module: NSObject, RCTBridgeModule {
+        @ReactMethod(jsName: "testCount")
+        @objc func test(count: Int) {}
+      
+        @ReactMethod
+        @objc func test(title: String) {}
+      \(methods(className: "Module"))
+      }
+      """,
+      macros: macros
+    )
+  }
+  
   @Test func RCTEventEmitter() {
     assertMacroExpansion(
       """

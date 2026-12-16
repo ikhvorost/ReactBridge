@@ -40,6 +40,7 @@ enum ErrorMessage: DiagnosticMessage {
   case mustConform(className: String, protocolName: String)
   case mustBeClass
   case unsupportedType(typeName: String)
+  case duplicateMethodName(name: String)
   
   // Warnings
   case nonSync
@@ -52,6 +53,7 @@ enum ErrorMessage: DiagnosticMessage {
           .varNoType,
           .objcOnly,
           .unsupportedType,
+          .duplicateMethodName,
           .mustInherit,
           .mustConform,
           .mustBeClass:
@@ -82,6 +84,8 @@ enum ErrorMessage: DiagnosticMessage {
         "Return type must be any class type or 'Any'"
       case .unsupportedType(let typeName):
         "'\(typeName)' type is not supported"
+      case .duplicateMethodName(let name):
+        "Method name \(name) is used more than once, specify a unique method name or jsName"
         
       // Warnings
       case .nonSync:

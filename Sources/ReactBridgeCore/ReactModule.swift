@@ -83,6 +83,28 @@ extension ReactModule: MemberMacro {
     """
   }
   
+  /// Reports `@ReactMethod` functions of a class that are exported to JavaScript under the same name.
+  private static func diagnoseDuplicateNames(in classDecl: ClassDeclSyntax, context: some MacroExpansionContext) {
+    var jsNames = Set<String>()
+    
+    for member in classDecl.memberBlock.members {
+      guard let funcDecl = member.decl.as(FunctionDeclSyntax.self) else {
+        continue
+      }
+      
+      for case .attribute(let attribute) in funcDecl.attributes {
+        guard attribute.attributeName.trimmedDescription == "ReactMethod" else {
+          continue
+        }
+        
+        let jsName = attribute.arguments()["jsName"]?.stringValue ?? "\"\(funcDecl.name.trimmed)\""
+        if jsNames.insert(jsName).inserted == false {
+          context.diagnose(Diagnostic(node: attribute, message: ErrorMessage.duplicateMethodName(name: jsName)))
+        }
+      }
+    }
+  }
+  
   public static func expansion(of node: AttributeSyntax, providingMembersOf declaration: some DeclGroupSyntax, conformingTo protocols: [TypeSyntax], in context: some MacroExpansionContext) throws -> [DeclSyntax] {
     do {
       // Error: class
@@ -106,8 +128,9 @@ extension ReactModule: MemberMacro {
         override = true
       }
       
-      let arguments = node.arguments()
+      diagnoseDuplicateNames(in: classDecl, context: context)
       
+      let arguments = node.arguments()
       let jsName = arguments["jsName"]?.stringValue ?? "\"\(className)\""
       let mainQueueSetup = arguments["requiresMainQueueSetup"]?.boolValue == true
       let initialize = isSwiftVersion63
