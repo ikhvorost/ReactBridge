@@ -60,10 +60,35 @@ extension ReactMethod: PeerMacro {
     """
   }
   
+  /// A selector from an explicit `@objc(name:other:)` attribute completed with the parameter types and names,
+  /// or `nil` if the function has no explicit selector.
+  /// Swift reports a mismatch between the selector and the parameters by itself.
+  private static func explicitObjcSelector(funcDecl: FunctionDeclSyntax, parameterList: FunctionParameterListSyntax) throws -> String? {
+    guard let names = funcDecl.attributes.objcAttribute?.objcSelectorNames else {
+      return nil
+    }
+    
+    if parameterList.isEmpty {
+      return names.first ?? "\(funcDecl.name.trimmed)"
+    }
+    
+    return try zip(names, parameterList).map { name, param in
+      let objcType = try param.type.objcType().text(root: true)
+      let paramName = "\((param.secondName ?? param.firstName).trimmed)"
+      return "\(name):(\(objcType))\(paramName)"
+    }
+    .joined(separator: " ")
+  }
+  
   private static func objcSelector(funcDecl: FunctionDeclSyntax) throws -> String {
+    let parameterList = funcDecl.signature.parameterClause.parameters
+    
+    if let selector = try explicitObjcSelector(funcDecl: funcDecl, parameterList: parameterList) {
+      return selector
+    }
+    
     var selector = "\(funcDecl.name.trimmed)"
     
-    let parameterList = funcDecl.signature.parameterClause.parameters
     for param in parameterList {
       let objcType = try param.type.objcType().text(root: true)
       let firstName = "\(param.firstName.trimmed)"

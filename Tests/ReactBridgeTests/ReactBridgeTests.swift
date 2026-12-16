@@ -241,6 +241,44 @@ import Testing
     )
   }
   
+  @Test func objcSelector() {
+    assertMacroExpansion(
+      """
+      class A {
+        @ReactMethod
+        @objc(createEvent:at:)
+        func create(title: String, location: String) {}
+      
+        @ReactMethod
+        @objc(run)
+        func run() {}
+      
+        @ReactMethod
+        @objc(setCount:)
+        func test(count: Int) {}
+      }
+      """,
+      expandedSource:
+      """
+      class A {
+        @objc(createEvent:at:)
+        func create(title: String, location: String) {}
+      
+        \(rct_export(name: "create", selector: "createEvent:(NSString * _Nonnull)title at:(NSString * _Nonnull)location"))
+        @objc(run)
+        func run() {}
+      
+        \(rct_export(name: "run", selector: "run"))
+        @objc(setCount:)
+        func test(count: Int) {}
+      
+        \(rct_export(name: "test", selector: "setCount:(NSInteger)count"))
+      }
+      """,
+      macros: macros
+    )
+  }
+  
   @Test func timeInterval() {
     assertMacroExpansion(
       """

@@ -37,10 +37,30 @@ extension AttributeSyntax {
     }
     return dict
   }
+  
+  /// The names of an explicit Objective-C selector, e.g. `["create", "location"]` for `@objc(create:location:)`.
+  /// `nil` if the attribute has no explicit selector.
+  var objcSelectorNames: [String]? {
+    guard case .objCName(let pieces)? = arguments else {
+      return nil
+    }
+    return pieces.map { "\($0.name?.trimmed.text ?? "")" }
+  }
 }
 
 extension AttributeListSyntax {
+  
+  /// The `@objc` attribute with or without an explicit selector: `@objc` or `@objc(name:)`.
+  var objcAttribute: AttributeSyntax? {
+    for element in self {
+      if case .attribute(let attribute) = element, attribute.attributeName.trimmedDescription == "objc" {
+        return attribute
+      }
+    }
+    return nil
+  }
+  
   var isObjc: Bool {
-    first { $0.trimmed.description == "@objc"} != nil
+    objcAttribute != nil
   }
 }
