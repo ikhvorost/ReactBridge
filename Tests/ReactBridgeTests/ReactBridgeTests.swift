@@ -868,6 +868,52 @@ func initializeModule(name: String) -> String {
     )
   }
   
+  @Test func nested() {
+    // The members are indented one more level inside `Outer`
+    let members = methods(className: "Module")
+      .split(separator: "\n", omittingEmptySubsequences: false)
+      .map { $0.isEmpty ? String($0) : "  " + $0 }
+      .joined(separator: "\n")
+    
+    assertMacroExpansion(
+      """
+      class Outer {
+        @ReactModule
+        class Module: NSObject, RCTBridgeModule {
+        }
+      }
+      """,
+      expandedSource:
+      """
+      class Outer {
+        class Module: NSObject, RCTBridgeModule {
+      \(members)
+        }
+      }
+      """,
+      macros: macros
+    )
+  }
+  
+  @Test func generic() {
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.genericClass(macroName: "ReactModule").message, line: 2, column: 13)
+    
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class Module<T>: NSObject, RCTBridgeModule {
+      }
+      """,
+      expandedSource:
+      """
+      class Module<T>: NSObject, RCTBridgeModule {
+      }
+      """,
+      diagnostics: [diagnostic],
+      macros: macros
+    )
+  }
+  
   @Test func RCTEventEmitter() {
     assertMacroExpansion(
       """
@@ -1241,6 +1287,23 @@ func initializeModule(name: String) -> String {
       expandedSource:
       """
       class View: NSObject {}
+      """,
+      diagnostics: [diagnostic],
+      macros: macros
+    )
+  }
+  
+  @Test func generic() {
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.genericClass(macroName: "ReactView").message, line: 2, column: 11)
+    
+    assertMacroExpansion(
+      """
+      @ReactView
+      class View<T>: RCTViewManager {}
+      """,
+      expandedSource:
+      """
+      class View<T>: RCTViewManager {}
       """,
       diagnostics: [diagnostic],
       macros: macros

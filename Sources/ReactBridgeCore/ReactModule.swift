@@ -114,6 +114,11 @@ extension ReactModule: MemberMacro {
       
       let className = "\(classDecl.name.trimmed)"
       
+      // Error: generic class (a static `@section` registration isn't allowed in a generic type)
+      if let generic = classDecl.genericParameterClause {
+        throw Diagnostic(node: generic, message: ErrorMessage.genericClass(macroName: "\(self)"))
+      }
+      
       guard let inheritance = classDecl.inheritanceClause?.typeNames else {
         throw Diagnostic(node: classDecl.name, message: ErrorMessage.mustInherit(className: className, superclassName: "NSObject", orExisting: "module"))
       }

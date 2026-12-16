@@ -45,6 +45,7 @@ enum ErrorMessage: DiagnosticMessage {
   case moduleOnly(macroName: String)
   case viewOnly(macroName: String)
   case nilArgument(name: String)
+  case genericClass(macroName: String)
   
   // Warnings
   case nonSync
@@ -61,6 +62,7 @@ enum ErrorMessage: DiagnosticMessage {
           .moduleOnly,
           .viewOnly,
           .nilArgument,
+          .genericClass,
           .mustInherit,
           .mustConform,
           .mustBeClass:
@@ -93,6 +95,8 @@ enum ErrorMessage: DiagnosticMessage {
         "'\(typeName)' type is not supported"
       case .moduleOnly(let macroName):
         "@\(macroName) can only be used in a class marked with @ReactModule or @ReactView"
+      case .genericClass(let macroName):
+        "@\(macroName) can't be applied to a generic class"
       case .nilArgument(let name):
         "'\(name)' can't be nil, omit the argument to use the default value"
       case .viewOnly(let macroName):

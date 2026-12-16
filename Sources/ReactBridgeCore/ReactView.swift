@@ -42,6 +42,11 @@ extension ReactView: MemberMacro {
       
       let className = "\(classDecl.name.trimmed)"
       
+      // Error: generic class (a static `@section` registration isn't allowed in a generic type)
+      if let generic = classDecl.genericParameterClause {
+        throw Diagnostic(node: generic, message: ErrorMessage.genericClass(macroName: "\(self)"))
+      }
+      
       // The superclass is the first inherited type. `NSObject` can't be a view manager,
       // other classes can't be checked since they might be subclasses of `RCTViewManager`.
       guard let superclass = classDecl.inheritanceClause?.typeNames.first, superclass != "NSObject" else {
