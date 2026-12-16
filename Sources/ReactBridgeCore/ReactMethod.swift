@@ -52,9 +52,16 @@ open class ReactMethod {
 
 extension ReactMethod: PeerMacro {
   
-  static func reactExport(funcName: String, jsName: String, objcName: String, isSync: Bool) -> DeclSyntax {
-    """
-    @objc static nonisolated func __rct_export__\(raw: funcName)() -> UnsafeRawPointer {
+  static func reactExport(jsName: String, objcName: String, isSync: Bool) -> DeclSyntax {
+    // A unique suffix of the function among overloads. It's built from the Objective-C selector (that must be unique in a class)
+    // without the types and parameter names: `testWithCount:(NSInteger)count text:(NSString * _Nonnull)text` -> `testWithCount_text_`.
+    let exportName = objcName
+      .replacingOccurrences(of: #"\([^)]*\)\s*\w+"#, with: "", options: .regularExpression) // `(type)name`
+      .replacingOccurrences(of: " ", with: "")
+      .replacingOccurrences(of: ":", with: "_")
+    
+    return """
+    @objc static nonisolated func __rct_export__\(raw: exportName)() -> UnsafeRawPointer {
       ReactBridgeUtils.methodInfo(\(raw: jsName), objcName: "\(raw: objcName)", isSync: \(raw: isSync))
     }
     """
@@ -162,7 +169,7 @@ extension ReactMethod: PeerMacro {
       }
       
       return [
-        reactExport(funcName: funcName, jsName: jsName, objcName: objcName, isSync: isSync)
+        reactExport(jsName: jsName, objcName: objcName, isSync: isSync)
       ]
     }
     catch let diagnostic as Diagnostic {

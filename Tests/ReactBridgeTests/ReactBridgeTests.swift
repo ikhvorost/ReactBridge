@@ -1,3 +1,4 @@
+import SwiftSyntax
 import SwiftSyntaxMacros
 import SwiftSyntaxMacrosTestSupport
 import Testing
@@ -14,12 +15,14 @@ import Testing
     "ReactMethod": ReactMethod.self,
   ]
   
+  /// The generated function as the macro makes it. The next lines are indented as members of a class.
   func rct_export(name: String, selector: String, isSync: Bool = false, jsName: String? = nil) -> String {
-    """
-    @objc static nonisolated func __rct_export__\(name)() -> UnsafeRawPointer {
-        ReactBridgeUtils.methodInfo("\(jsName ?? name)", objcName: "\(selector)", isSync: \(isSync))
-      }
-    """
+    ReactMethod.reactExport(jsName: "\"\(jsName ?? name)\"", objcName: selector, isSync: isSync)
+      .trimmedDescription
+      .split(separator: "\n", omittingEmptySubsequences: false)
+      .enumerated()
+      .map { $0.offset == 0 ? String($0.element) : "  " + $0.element }
+      .joined(separator: "\n")
   }
   
   @Test func diagnosticID() {
@@ -434,6 +437,54 @@ import Testing
     )
   }
   
+  /// The expected generated function names are spelled out literally (not by `rct_export`)
+  /// to be sure that they are unique among overloads.
+  @Test func overloads() {
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class A {
+        @ReactMethod(jsName: "createWithTitle")
+        @objc
+        func create(title: String) {}
+      
+        @ReactMethod(jsName: "createWithLocation")
+        @objc
+        func create(title: String, location: String) {}
+      
+        @ReactMethod
+        @objc
+        func create() {}
+      }
+      """,
+      expandedSource:
+      """
+      @ReactModule
+      class A {
+        @objc
+        func create(title: String) {}
+      
+        @objc static nonisolated func __rct_export__createWithTitle_() -> UnsafeRawPointer {
+          ReactBridgeUtils.methodInfo("createWithTitle", objcName: "createWithTitle:(NSString * _Nonnull)title", isSync: false)
+        }
+        @objc
+        func create(title: String, location: String) {}
+      
+        @objc static nonisolated func __rct_export__createWithTitle_location_() -> UnsafeRawPointer {
+          ReactBridgeUtils.methodInfo("createWithLocation", objcName: "createWithTitle:(NSString * _Nonnull)title location:(NSString * _Nonnull)location", isSync: false)
+        }
+        @objc
+        func create() {}
+      
+        @objc static nonisolated func __rct_export__create() -> UnsafeRawPointer {
+          ReactBridgeUtils.methodInfo("create", objcName: "create", isSync: false)
+        }
+      }
+      """,
+      macros: macros
+    )
+  }
+  
   @Test func timeInterval() {
     assertMacroExpansion(
       """
@@ -641,21 +692,19 @@ import Testing
   
 }
 
-func initializeModule(name: String) -> String {
-#if compiler(>=6.3)
-  """
-  @section("__DATA,__mod_init_func")
-      static let initialize_\(name): @convention(c) () -> Void = {
-        RCTRegisterModule(\(name).self)
-      }
-  """
-#else
-  """
-  @objc static nonisolated func _registerModule() {
-        RCTRegisterModule(self)
-      }
-  """
-#endif
+/// The module registration as the macro makes it.
+func initializeModule(name: String) -> DeclSyntax {
+  ReactModule.isSwiftVersion63 ? ReactModule.initialize(name: name) : ReactModule.registerModule
+}
+
+/// The generated declaration as text. The next lines are indented as members of a class.
+func indented(_ decl: DeclSyntax, by spaces: Int, firstLine: Bool = true) -> String {
+  let padding = String(repeating: " ", count: spaces)
+  return decl.trimmedDescription
+    .split(separator: "\n", omittingEmptySubsequences: false)
+    .enumerated()
+    .map { $0.offset == 0 && !firstLine ? String($0.element) : padding + $0.element }
+    .joined(separator: "\n")
 }
 
 @Suite struct ReactModuleTests {
@@ -665,18 +714,12 @@ func initializeModule(name: String) -> String {
   ]
   
   func methods(className: String, jsName: String? = nil, requiresMainQueueSetup: Bool = false, override: Bool = false) -> String {
-    """
-    
-        \(initializeModule(name: className))
-    
-        @objc \(override ? "override " : "")nonisolated class func moduleName() -> String! {
-          "\(jsName ?? className)"
-        }
-
-        @objc \(override ? "override " : "")nonisolated class func requiresMainQueueSetup() -> Bool {
-          \(requiresMainQueueSetup)
-        }
-    """
+    let members = [
+      initializeModule(name: className),
+      ReactModule.moduleName(name: "\"\(jsName ?? className)\"", override: override),
+      ReactModule.requiresMainQueueSetup(value: requiresMainQueueSetup, override: override),
+    ]
+    return "\n" + members.map { indented($0, by: 4) }.joined(separator: "\n\n")
   }
   
   @Test func `struct`() {
@@ -942,10 +985,8 @@ func initializeModule(name: String) -> String {
       """
       class A: NSObject, RCTBridgeModule {
       \(methods(className: "A", jsName: "Module2", requiresMainQueueSetup: true))
-      
-          @objc nonisolated var methodQueue: DispatchQueue {
-            .main
-          }
+
+      \(indented(ReactModule.methodQueue(queue: ".main"), by: 4))
       }
       """,
       macros: macros
@@ -959,11 +1000,8 @@ func initializeModule(name: String) -> String {
   ]
   
   func propConfig(name: String, objcType: String, keyPath: String? = nil, isCustom: Bool = false) -> String {
-    """
-    @objc static nonisolated func propConfig_\(name)() -> [String] {
-        ["\(objcType)", "\(isCustom ? "__custom__" : (keyPath ?? name))"]
-      }
-    """
+    let decl = ReactProperty.propConfig(name: name, objcType: objcType, keyPath: "\"\(isCustom ? "__custom__" : (keyPath ?? name))\"")
+    return indented(decl, by: 2, firstLine: false)
   }
   
   @Test func `func`() {
@@ -1224,22 +1262,13 @@ func initializeModule(name: String) -> String {
   ]
   
   func methods(className: String, jsName: String? = nil) -> String {
-    """
-    
-        \(initializeModule(name: className))
-
-        @objc override nonisolated class func moduleName() -> String! {
-          "\(jsName ?? className)"
-        }
-
-        @objc override nonisolated class func requiresMainQueueSetup() -> Bool {
-          true
-        }
-
-        @objc override nonisolated var methodQueue: DispatchQueue {
-          .main
-        }
-    """
+    let members = [
+      initializeModule(name: className),
+      ReactModule.moduleName(name: "\"\(jsName ?? className)\"", override: true),
+      ReactModule.requiresMainQueueSetup(value: true, override: true),
+      ReactModule.methodQueue(queue: ".main", override: true),
+    ]
+    return "\n" + members.map { indented($0, by: 4) }.joined(separator: "\n\n")
   }
   
   @Test func `struct`() {
