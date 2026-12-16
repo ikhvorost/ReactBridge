@@ -40,39 +40,55 @@ extension TypeSyntax {
     return false
   }
   
+  /// Modules that can qualify a supported type: `Foundation.Date`, `Swift.String`, ...
+  private static let knownModules: Set<String> = ["Swift", "Foundation", "CoreGraphics", "UIKit", "AppKit", "React"]
+  
+  private static func objcType(name: TokenSyntax, genericArgumentClause: GenericArgumentClauseSyntax?, typeName: String) throws -> ObjcType {
+    let swiftType = "\(name.trimmed)"
+    
+    // Generic
+    if let generic = genericArgumentClause {
+      switch (swiftType, generic.arguments.first?.argument, generic.arguments.last?.argument) {
+        case ("Array", .type(let type)?, _):
+          return .array(try type.objcType())
+          
+        case ("Dictionary", .type(let keyType)?, .type(let valueType)?):
+          return .dictionary(try keyType.objcType(), try valueType.objcType())
+          
+        case ("Set", .type(let type)?, _):
+          return .set(try type.objcType())
+          
+        case ("Optional", .type(let type)?, _):
+          return .optional(try type.objcType())
+          
+        default:
+          throw Diagnostic(node: name, message: ErrorMessage.unsupportedType(typeName: typeName))
+      }
+    }
+    // Regular
+    guard let objcType = ObjcType(swiftType: swiftType) else {
+      throw Diagnostic(node: name, message: ErrorMessage.unsupportedType(typeName: typeName))
+    }
+    return objcType
+  }
+  
   func objcType() throws -> ObjcType {
     if let attributed = self.as(AttributedTypeSyntax.self) {
       return try attributed.baseType.objcType()
     }
     else if let identifier = self.as(IdentifierTypeSyntax.self) {
-      let swiftType = "\(identifier.name.trimmed)"
-      
-      // Generic
-      if let generic = identifier.genericArgumentClause {
-        switch (swiftType, generic.arguments.first?.argument, generic.arguments.last?.argument) {
-          case ("Array", .type(let type)?, _):
-            return .array(try type.objcType())
-            
-          case ("Dictionary", .type(let keyType)?, .type(let valueType)?):
-            return .dictionary(try keyType.objcType(), try valueType.objcType())
-            
-          case ("Set", .type(let type)?, _):
-            return .set(try type.objcType())
-            
-          case ("Optional", .type(let type)?, _):
-            return .optional(try type.objcType())
-            
-          default:
-            throw Diagnostic(node: identifier.name, message: ErrorMessage.unsupportedType(typeName: swiftType))
-        }
-      }
-      // Regular
-      else {
-        guard let objcType = ObjcType(swiftType: swiftType) else {
-          throw Diagnostic(node: identifier.name, message: ErrorMessage.unsupportedType(typeName: swiftType))
-        }
-        return objcType
-      }
+      return try Self.objcType(name: identifier.name, genericArgumentClause: identifier.genericArgumentClause, typeName: "\(identifier.name.trimmed)")
+    }
+    // Qualified with a known module, e.g. `Foundation.Date`
+    else if let member = self.as(MemberTypeSyntax.self),
+            let module = member.baseType.as(IdentifierTypeSyntax.self),
+            Self.knownModules.contains(module.name.text) {
+      return try Self.objcType(name: member.name, genericArgumentClause: member.genericArgumentClause, typeName: "\(member.trimmed)")
+    }
+    // Implicitly unwrapped optional, e.g. `String!`
+    else if let optional = self.as(ImplicitlyUnwrappedOptionalTypeSyntax.self) {
+      let type = try optional.wrappedType.objcType()
+      return .optional(type)
     }
     // Optional
     else if let optional = self.as(OptionalTypeSyntax.self) {

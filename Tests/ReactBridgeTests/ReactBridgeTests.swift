@@ -385,6 +385,55 @@ import Testing
     )
   }
   
+  @Test func qualifiedAndImplicitlyUnwrappedTypes() {
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class A {
+        @ReactMethod
+        @objc
+        func test(a: Foundation.Date, b: Swift.String, c: String!, d: Swift.Array<Foundation.URL>, e: [Foundation.Data]?) {}
+      }
+      """,
+      expandedSource:
+      """
+      @ReactModule
+      class A {
+        @objc
+        func test(a: Foundation.Date, b: Swift.String, c: String!, d: Swift.Array<Foundation.URL>, e: [Foundation.Data]?) {}
+      
+        \(rct_export(name: "test", selector: "testWithA:(NSDate * _Nonnull)a b:(NSString * _Nonnull)b c:(NSString * _Nullable)c d:(NSArray<NSURL *> * _Nonnull)d e:(NSArray<NSData *> * _Nullable)e"))
+      }
+      """,
+      macros: macros
+    )
+  }
+  
+  @Test func unknownModule() {
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "MyModule.Date").message, line: 5, column: 19)
+    
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class A {
+        @ReactMethod
+        @objc
+        func test(date: MyModule.Date) {}
+      }
+      """,
+      expandedSource:
+      """
+      @ReactModule
+      class A {
+        @objc
+        func test(date: MyModule.Date) {}
+      }
+      """,
+      diagnostics: [diagnostic],
+      macros: macros
+    )
+  }
+  
   @Test func timeInterval() {
     assertMacroExpansion(
       """
