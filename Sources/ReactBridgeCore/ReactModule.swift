@@ -93,7 +93,7 @@ extension ReactModule: MemberMacro {
       }
       
       for case .attribute(let attribute) in funcDecl.attributes {
-        guard attribute.attributeName.trimmedDescription == "ReactMethod" else {
+        guard attribute.name == "ReactMethod" else {
           continue
         }
         

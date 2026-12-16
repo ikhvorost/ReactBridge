@@ -315,6 +315,52 @@ import Testing
     )
   }
   
+  @Test func `extension`() {
+    assertMacroExpansion(
+      """
+      extension A {
+        @ReactMethod
+        @objc
+        func test() {}
+      }
+      """,
+      expandedSource:
+      """
+      extension A {
+        @objc
+        func test() {}
+      
+        \(rct_export(name: "test", selector: "test"))
+      }
+      """,
+      macros: macros
+    )
+  }
+  
+  @Test func qualifiedModule() {
+    assertMacroExpansion(
+      """
+      @ReactBridge.ReactModule
+      class A {
+        @ReactMethod
+        @objc
+        func test() {}
+      }
+      """,
+      expandedSource:
+      """
+      @ReactBridge.ReactModule
+      class A {
+        @objc
+        func test() {}
+      
+        \(rct_export(name: "test", selector: "test"))
+      }
+      """,
+      macros: macros
+    )
+  }
+  
   @Test func reactView() {
     assertMacroExpansion(
       """
@@ -829,6 +875,36 @@ func indented(_ decl: DeclSyntax, by spaces: Int, firstLine: Bool = true) -> Str
     )
   }
   
+  @Test func qualifiedMethod() {
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.duplicateMethodName(name: "\"test\"").message, line: 6, column: 3)
+    
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class Module: NSObject, RCTBridgeModule {
+        @ReactBridge.ReactMethod
+        @objc func test(count: Int) {}
+      
+        @ReactBridge.ReactMethod
+        @objc func test(title: String) {}
+      }
+      """,
+      expandedSource:
+      """
+      class Module: NSObject, RCTBridgeModule {
+        @ReactBridge.ReactMethod
+        @objc func test(count: Int) {}
+      
+        @ReactBridge.ReactMethod
+        @objc func test(title: String) {}
+      \(methods(className: "Module"))
+      }
+      """,
+      diagnostics: [diagnostic],
+      macros: macros
+    )
+  }
+  
   @Test func uniqueMethodNames() {
     assertMacroExpansion(
       """
@@ -1044,6 +1120,26 @@ func indented(_ decl: DeclSyntax, by spaces: Int, firstLine: Bool = true) -> Str
       }
       """,
       diagnostics: [diagnostic],
+      macros: macros
+    )
+  }
+  
+  @Test func `extension`() {
+    assertMacroExpansion(
+      """
+      extension View {
+        @ReactProperty
+        var a: Int?
+      }
+      """,
+      expandedSource:
+      """
+      extension View {
+        var a: Int?
+      
+        \(propConfig(name: "a", objcType: "NSInteger"))
+      }
+      """,
       macros: macros
     )
   }

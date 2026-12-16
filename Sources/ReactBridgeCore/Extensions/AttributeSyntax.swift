@@ -29,6 +29,14 @@ import SwiftSyntax
 
 extension AttributeSyntax {
   
+  /// The attribute name without a module qualifier: `ReactModule` for both `@ReactModule` and `@ReactBridge.ReactModule`.
+  var name: String {
+    if let member = attributeName.as(MemberTypeSyntax.self) {
+      return member.name.text
+    }
+    return attributeName.trimmedDescription
+  }
+  
   /// Labeled arguments of the attribute by name.
   func arguments() -> [String : ExprSyntax] {
     var dict = [String : ExprSyntax]()
