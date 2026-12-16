@@ -59,7 +59,7 @@ extension ReactProperty: PeerMacro {
       }
       
       // The name without backticks: `default` -> default
-      let name = item.pattern.as(IdentifierPatternSyntax.self)?.identifier.identifier?.name ?? "\(item.pattern.trimmed)"
+      let name = item.pattern.as(IdentifierPatternSyntax.self)?.identifier.plainName ?? "\(item.pattern.trimmed)"
       
       // Error: no type
       guard let type = item.typeAnnotation?.type else {

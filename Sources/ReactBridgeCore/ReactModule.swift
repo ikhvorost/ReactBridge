@@ -97,7 +97,7 @@ extension ReactModule: MemberMacro {
           continue
         }
         
-        let jsName = attribute.arguments()["jsName"]?.stringValue ?? "\"\(funcDecl.name.trimmed)\""
+        let jsName = attribute.arguments()["jsName"]?.stringValue ?? "\"\(funcDecl.name.plainName)\""
         if jsNames.insert(jsName).inserted == false {
           context.diagnose(Diagnostic(node: attribute, message: ErrorMessage.duplicateMethodName(name: jsName)))
         }

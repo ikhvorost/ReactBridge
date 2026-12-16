@@ -76,12 +76,12 @@ extension ReactMethod: PeerMacro {
     }
     
     if parameterList.isEmpty {
-      return names.first ?? "\(funcDecl.name.trimmed)"
+      return names.first ?? funcDecl.name.plainName
     }
     
     return try zip(names, parameterList).map { name, param in
       let objcType = try param.type.objcType().text(root: true)
-      let paramName = "\((param.secondName ?? param.firstName).trimmed)"
+      let paramName = (param.secondName ?? param.firstName).plainName
       return "\(name):(\(objcType))\(paramName)"
     }
     .joined(separator: " ")
@@ -94,18 +94,18 @@ extension ReactMethod: PeerMacro {
       return selector
     }
     
-    var selector = "\(funcDecl.name.trimmed)"
+    var selector = funcDecl.name.plainName
     
     for param in parameterList {
       let objcType = try param.type.objcType().text(root: true)
-      let firstName = "\(param.firstName.trimmed)"
+      let firstName = param.firstName.plainName
+      let secondName = param.secondName?.plainName ?? firstName
       
       if param == parameterList.first {
         if firstName != "_" {
           // The selector part comes from the argument label, not from the parameter name.
           let prefix = firstName.startsWithPreposition ? "" : "With"
-          let name = param.secondName != nil ? "\(param.secondName!.trimmed)" : firstName
-          selector += "\(prefix)\(firstName.uppercasedFirst):(\(objcType))\(name)"
+          selector += "\(prefix)\(firstName.uppercasedFirst):(\(objcType))\(secondName)"
           continue
         }
       }
@@ -113,7 +113,6 @@ extension ReactMethod: PeerMacro {
         selector += " " // Next param
       }
       
-      let secondName = param.secondName != nil ? "\(param.secondName!.trimmed)" : firstName
       selector += "\(firstName != "_" ? firstName : ""):(\(objcType))\(secondName)"
     }
     
@@ -166,7 +165,7 @@ extension ReactMethod: PeerMacro {
       }
     
       let objcName = try objcSelector(funcDecl: funcDecl)
-      let funcName = "\(funcDecl.name.trimmed)"
+      let funcName = funcDecl.name.plainName
       
       let arguments = node.arguments()
       

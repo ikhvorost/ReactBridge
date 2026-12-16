@@ -409,6 +409,30 @@ import Testing
     )
   }
   
+  @Test func backticks() {
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class A {
+        @ReactMethod
+        @objc
+        func `default`(`class`: Int) {}
+      }
+      """,
+      expandedSource:
+      """
+      @ReactModule
+      class A {
+        @objc
+        func `default`(`class`: Int) {}
+      
+        \(rct_export(name: "default", selector: "defaultWithClass:(NSInteger)class"))
+      }
+      """,
+      macros: macros
+    )
+  }
+  
   @Test func reactView() {
     assertMacroExpansion(
       """
