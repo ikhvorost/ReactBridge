@@ -1192,6 +1192,28 @@ func indented(_ decl: DeclSyntax, by spaces: Int, firstLine: Bool = true) -> Str
     )
   }
   
+  @Test func backticks() {
+    assertMacroExpansion(
+      """
+      @ReactView
+      class View {
+        @ReactProperty
+        var `default`: Bool?
+      }
+      """,
+      expandedSource:
+      """
+      @ReactView
+      class View {
+        var `default`: Bool?
+      
+        \(propConfig(name: "default", objcType: "BOOL"))
+      }
+      """,
+      macros: macros
+    )
+  }
+  
   @Test func noType() {
     let diagnostic = DiagnosticSpec(message: ErrorMessage.varNoType(name: "a").message, line: 4, column: 7)
     

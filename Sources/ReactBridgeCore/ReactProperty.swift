@@ -58,7 +58,8 @@ extension ReactProperty: PeerMacro {
         throw Diagnostic(node: node, message: ErrorMessage.viewOnly(macroName: "\(self)"))
       }
       
-      let name = "\(item.pattern.trimmed)"
+      // The name without backticks: `default` -> default
+      let name = item.pattern.as(IdentifierPatternSyntax.self)?.identifier.identifier?.name ?? "\(item.pattern.trimmed)"
       
       // Error: no type
       guard let type = item.typeAnnotation?.type else {
