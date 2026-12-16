@@ -187,6 +187,60 @@ import Testing
     )
   }
   
+  @Test func firstLabelWithDifferentParamName() {
+    assertMacroExpansion(
+      """
+      class A {
+        @ReactMethod
+        @objc
+        func test(title name: String) {}
+      
+        @ReactMethod
+        @objc
+        func test(title name: String, location place: String) {}
+      
+        @ReactMethod
+        @objc
+        func test(with name: String) {}
+      
+        @ReactMethod
+        @objc
+        func test(from start: Int) {}
+      
+        @ReactMethod
+        @objc
+        func test(from: Int) {}
+      }
+      """,
+      expandedSource:
+      """
+      class A {
+        @objc
+        func test(title name: String) {}
+      
+        \(rct_export(name: "test", selector: "testWithTitle:(NSString * _Nonnull)name"))
+        @objc
+        func test(title name: String, location place: String) {}
+      
+        \(rct_export(name: "test", selector: "testWithTitle:(NSString * _Nonnull)name location:(NSString * _Nonnull)place"))
+        @objc
+        func test(with name: String) {}
+      
+        \(rct_export(name: "test", selector: "testWith:(NSString * _Nonnull)name"))
+        @objc
+        func test(from start: Int) {}
+      
+        \(rct_export(name: "test", selector: "testFrom:(NSInteger)start"))
+        @objc
+        func test(from: Int) {}
+      
+        \(rct_export(name: "test", selector: "testFrom:(NSInteger)from"))
+      }
+      """,
+      macros: macros
+    )
+  }
+  
   @Test func timeInterval() {
     assertMacroExpansion(
       """

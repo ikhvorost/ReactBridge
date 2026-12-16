@@ -28,9 +28,22 @@ import SwiftSyntaxMacros
 import SwiftDiagnostics
 
 
+/// Same list as `PREPOSITION(...)` in Swift's `lib/Basic/PartsOfSpeech.def`.
+fileprivate let prepositions: Set<String> = [
+  "above", "after", "along", "alongside", "as", "at", "before", "below", "by", "following", "for",
+  "from", "given", "in", "including", "inside", "into", "matching", "of", "on", "passing",
+  "preceding", "since", "to", "until", "using", "via", "when", "with", "within",
+]
+
 fileprivate extension String {
   var uppercasedFirst: String {
     prefix(1).uppercased() + dropFirst()
+  }
+  
+  /// Swift omits the "With" prefix in an `@objc` selector when the first word of the first argument label is a preposition.
+  var startsWithPreposition: Bool {
+    let firstWord = prefix(1) + dropFirst().prefix { !$0.isUppercase }
+    return prepositions.contains(firstWord.lowercased())
   }
 }
 
@@ -53,17 +66,15 @@ extension ReactMethod: PeerMacro {
     let parameterList = funcDecl.signature.parameterClause.parameters
     for param in parameterList {
       let objcType = try param.type.objcType().text(root: true)
-      var firstName = "\(param.firstName.trimmed)"
+      let firstName = "\(param.firstName.trimmed)"
       
       if param == parameterList.first {
         if firstName != "_" {
-          if param.secondName == nil {
-            selector += "With\(firstName.uppercasedFirst):(\(objcType))\(firstName)"
-            continue
-          }
-          else {
-            firstName = firstName.uppercasedFirst
-          }
+          // The selector part comes from the argument label, not from the parameter name.
+          let prefix = firstName.startsWithPreposition ? "" : "With"
+          let name = param.secondName != nil ? "\(param.secondName!.trimmed)" : firstName
+          selector += "\(prefix)\(firstName.uppercasedFirst):(\(objcType))\(name)"
+          continue
         }
       }
       else {
