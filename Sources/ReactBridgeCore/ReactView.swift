@@ -46,6 +46,9 @@ extension ReactView: MemberMacro {
         throw Diagnostic(node: classDecl.name, message: ErrorMessage.mustInherit(className: className, superclassName: "RCTViewManager"))
       }
       
+      // Error: nil argument
+      try node.validateNoNilArguments()
+      
       let jsName = node.arguments()["jsName"]?.stringValue ?? "\"\(className)\""
       let initialize = ReactModule.isSwiftVersion63
         ? ReactModule.initialize(name: className)

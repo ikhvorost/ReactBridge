@@ -23,11 +23,13 @@
 //  THE SOFTWARE.
 //
 
+import SwiftDiagnostics
 import SwiftSyntax
 
 
 extension AttributeSyntax {
   
+  /// Labeled arguments of the attribute by name.
   func arguments() -> [String : ExprSyntax] {
     var dict = [String : ExprSyntax]()
     arguments?.as(LabeledExprListSyntax.self)?.forEach {
@@ -36,6 +38,17 @@ extension AttributeSyntax {
       }
     }
     return dict
+  }
+  
+  /// Throws an error if an argument is passed as a literal `nil`, e.g. `@ReactMethod(jsName: nil)`.
+  /// Such an argument must be omitted instead.
+  func validateNoNilArguments() throws {
+    guard let argument = arguments?.as(LabeledExprListSyntax.self)?.first(where: { $0.expression.is(NilLiteralExprSyntax.self) }),
+          let label = argument.label
+    else {
+      return
+    }
+    throw Diagnostic(node: argument, message: ErrorMessage.nilArgument(name: "\(label.trimmed)"))
   }
   
   /// The names of an explicit Objective-C selector, e.g. `["create", "location"]` for `@objc(create:location:)`.

@@ -130,6 +130,9 @@ extension ReactMethod: PeerMacro {
         throw Diagnostic(node: node, message: ErrorMessage.moduleOnly(macroName: "\(self)"))
       }
       
+      // Error: nil argument
+      try node.validateNoNilArguments()
+      
       // Error: @objc
       guard funcDecl.attributes.isObjc else {
         let funcName = "\(funcDecl.name.trimmed)"

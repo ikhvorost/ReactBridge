@@ -66,6 +66,9 @@ extension ReactProperty: PeerMacro {
       }
       let objcType = try type.objcType()
       
+      // Error: nil argument
+      try node.validateNoNilArguments()
+      
       let arguments = node.arguments()
       let isCustom = arguments["isCustom"]?.boolValue == true
       let keyPath = isCustom

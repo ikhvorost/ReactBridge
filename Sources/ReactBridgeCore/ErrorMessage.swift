@@ -43,6 +43,7 @@ enum ErrorMessage: DiagnosticMessage {
   case duplicateMethodName(name: String)
   case moduleOnly(macroName: String)
   case viewOnly(macroName: String)
+  case nilArgument(name: String)
   
   // Warnings
   case nonSync
@@ -58,6 +59,7 @@ enum ErrorMessage: DiagnosticMessage {
           .duplicateMethodName,
           .moduleOnly,
           .viewOnly,
+          .nilArgument,
           .mustInherit,
           .mustConform,
           .mustBeClass:
@@ -90,6 +92,8 @@ enum ErrorMessage: DiagnosticMessage {
         "'\(typeName)' type is not supported"
       case .moduleOnly(let macroName):
         "@\(macroName) can only be used in a class marked with @ReactModule or @ReactView"
+      case .nilArgument(let name):
+        "'\(name)' can't be nil, omit the argument to use the default value"
       case .viewOnly(let macroName):
         "@\(macroName) can only be used in a class marked with @ReactView"
       case .duplicateMethodName(let name):

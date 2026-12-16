@@ -360,6 +360,31 @@ import Testing
     )
   }
   
+  @Test func nilJSName() {
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.nilArgument(name: "jsName").message, line: 3, column: 16)
+    
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class A {
+        @ReactMethod(jsName: nil)
+        @objc
+        func test(count: Int) {}
+      }
+      """,
+      expandedSource:
+      """
+      @ReactModule
+      class A {
+        @objc
+        func test(count: Int) {}
+      }
+      """,
+      diagnostics: [diagnostic],
+      macros: macros
+    )
+  }
+  
   @Test func timeInterval() {
     assertMacroExpansion(
       """
@@ -735,6 +760,25 @@ func initializeModule(name: String) -> String {
       \(methods(className: "Module"))
       }
       """,
+      macros: macros
+    )
+  }
+  
+  @Test func nilArguments() {
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.nilArgument(name: "jsName").message, line: 1, column: 14)
+    
+    assertMacroExpansion(
+      """
+      @ReactModule(jsName: nil)
+      class Module: NSObject, RCTBridgeModule {
+      }
+      """,
+      expandedSource:
+      """
+      class Module: NSObject, RCTBridgeModule {
+      }
+      """,
+      diagnostics: [diagnostic],
       macros: macros
     )
   }

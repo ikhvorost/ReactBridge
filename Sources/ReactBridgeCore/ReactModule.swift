@@ -130,6 +130,9 @@ extension ReactModule: MemberMacro {
       
       diagnoseDuplicateNames(in: classDecl, context: context)
       
+      // Error: nil argument
+      try node.validateNoNilArguments()
+      
       let arguments = node.arguments()
       let jsName = arguments["jsName"]?.stringValue ?? "\"\(className)\""
       let mainQueueSetup = arguments["requiresMainQueueSetup"]?.boolValue == true
