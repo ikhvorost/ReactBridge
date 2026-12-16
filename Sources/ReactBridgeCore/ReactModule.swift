@@ -114,8 +114,8 @@ extension ReactModule: MemberMacro {
       
       let className = "\(classDecl.name.trimmed)"
       
-      guard let inheritance = classDecl.inheritanceClause?.description else {
-        throw Diagnostic(node: classDecl.name, message: ErrorMessage.mustInherit(className: className, superclassName: "NSObject"))
+      guard let inheritance = classDecl.inheritanceClause?.typeNames else {
+        throw Diagnostic(node: classDecl.name, message: ErrorMessage.mustInherit(className: className, superclassName: "NSObject", orExistingModule: true))
       }
       
       var override = false

@@ -648,7 +648,7 @@ func initializeModule(name: String) -> String {
   }
   
   @Test func NSObject() {
-    let diagnostic = DiagnosticSpec(message: ErrorMessage.mustInherit(className: "Module", superclassName: "NSObject").message, line: 2, column: 7)
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.mustInherit(className: "Module", superclassName: "NSObject", orExistingModule: true).message, line: 2, column: 7)
     
     assertMacroExpansion(
       """
@@ -776,6 +776,42 @@ func initializeModule(name: String) -> String {
       expandedSource:
       """
       class Module: NSObject, RCTBridgeModule {
+      }
+      """,
+      diagnostics: [diagnostic],
+      macros: macros
+    )
+  }
+  
+  @Test func similarNames() {
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.mustConform(className: "Module", protocolName: "RCTBridgeModule").message, line: 2, column: 7)
+    
+    // A class whose superclass only contains `NSObject` in its name is not `NSObject`
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class Module: MyNSObjectBase {
+      }
+      """,
+      expandedSource:
+      """
+      class Module: MyNSObjectBase {
+      \(methods(className: "Module", override: true))
+      }
+      """,
+      macros: macros
+    )
+    
+    // A protocol that only contains `RCTBridgeModule` in its name is not `RCTBridgeModule`
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class Module: NSObject, RCTBridgeModuleExtras {
+      }
+      """,
+      expandedSource:
+      """
+      class Module: NSObject, RCTBridgeModuleExtras {
       }
       """,
       diagnostics: [diagnostic],

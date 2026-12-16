@@ -36,7 +36,7 @@ enum ErrorMessage: DiagnosticMessage {
   case varOnly(macroName: String)
   case varNoType(name: String)
   case objcOnly(name: String)
-  case mustInherit(className: String, superclassName: String)
+  case mustInherit(className: String, superclassName: String, orExistingModule: Bool = false)
   case mustConform(className: String, protocolName: String)
   case mustBeClass
   case unsupportedType(typeName: String)
@@ -82,8 +82,8 @@ enum ErrorMessage: DiagnosticMessage {
         "'\(name)' has not been given an explicit type"
       case .objcOnly(let name):
         "'\(name)' must be marked with '@objc'"
-      case .mustInherit(let className, let superclassName):
-        "'\(className)' must inherit '\(superclassName)'"
+      case .mustInherit(let className, let superclassName, let orExistingModule):
+        "'\(className)' must inherit '\(superclassName)'" + (orExistingModule ? " or an existing module" : "")
       case .mustConform(let className, let protocolName):
         "'\(className)' must conform '\(protocolName)'"
       case .mustBeClass:
