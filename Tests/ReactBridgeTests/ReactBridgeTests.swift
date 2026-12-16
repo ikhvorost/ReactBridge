@@ -783,6 +783,71 @@ import Testing
     )
   }
 
+  @Test func noConverters() {
+    let diagnostics = [
+      DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "NSMutableArray").message, line: 5, column: 16),
+      DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "NSMutableDictionary").message, line: 9, column: 16),
+      DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "NSMutableSet").message, line: 13, column: 15),
+    ]
+    
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class A {
+        @ReactMethod
+        @objc
+        func b(list: NSMutableArray) {}
+      
+        @ReactMethod
+        @objc
+        func c(dict: NSMutableDictionary) {}
+      
+        @ReactMethod
+        @objc
+        func d(set: NSMutableSet) {}
+      }
+      """,
+      expandedSource:
+      """
+      @ReactModule
+      class A {
+        @objc
+        func b(list: NSMutableArray) {}
+        @objc
+        func c(dict: NSMutableDictionary) {}
+        @objc
+        func d(set: NSMutableSet) {}
+      }
+      """,
+      diagnostics: diagnostics,
+      macros: macros
+    )
+  }
+  
+  @Test func nsObject() {
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class A {
+        @ReactMethod
+        @objc
+        func test(object: NSObject) {}
+      }
+      """,
+      expandedSource:
+      """
+      @ReactModule
+      class A {
+        @objc
+        func test(object: NSObject) {}
+      
+        \(rct_export(name: "test", selector: "testWithObject:(id  _Nonnull)object"))
+      }
+      """,
+      macros: macros
+    )
+  }
+  
   @Test func unsupportedType() {
     let diagnostic = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "Decimal").message, line: 5, column: 20)
     

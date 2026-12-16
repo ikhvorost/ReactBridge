@@ -29,10 +29,9 @@ import SwiftDiagnostics
 
 
 fileprivate let objectMap: [String : [String]] = [
-  "id": ["Any", "AnyObject", "AnyHashable"],
+  "id": ["Any", "AnyObject", "AnyHashable", "NSObject"],
   "NSString": ["String"],
   "NSNumber": [],
-  "NSObject": [],
   "NSDate": ["Date"],
   "NSData": ["Data"],
   "NSURL": ["URL"],
@@ -40,9 +39,10 @@ fileprivate let objectMap: [String : [String]] = [
   "NSIndexSet": ["IndexSet"],
   "NSLocale": ["Locale"],
   "NSTimeZone": ["TimeZone"],
-  "NSArray": ["NSMutableArray"],
-  "NSDictionary": ["NSMutableDictionary"],
-  "NSSet": ["NSMutableSet"],
+  // React Native has no converters for the mutable collections, so they are not supported.
+  "NSArray": [],
+  "NSDictionary": [],
+  "NSSet": [],
   "UIColor": [],
   "NSColor": [],
 ]
