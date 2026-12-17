@@ -15,15 +15,20 @@
 - [Getting Started](#getting-started)
   - [Native Module](#native-module)
   - [Native UI Component](#native-ui-component)
+  - [TypeScript](#typescript)
 - [Documentation](#documentation)
   - [`@ReactModule`](#reactmodule)
   - [`@ReactMethod`](#reactmethod)
   - [`@ReactView`](#reactview)
   - [`@ReactProperty`](#reactproperty)
+  - [Supported types](#supported-types)
+  - [Compile-time diagnostics](#compile-time-diagnostics)
+  - [How it works](#how-it-works)
 - [Requirements](#requirements)
 - [Installation](#installation)
   - [XCode](#xcode)
   - [Swift Package](#swift-package)
+- [Troubleshooting](#troubleshooting)
 - [Licensing](#licensing)
 
 ## Getting Started
@@ -141,6 +146,37 @@ Calendar.createEvent('Wedding', 'Las Vegas')
   });
 ```
 
+**Synchronous methods**
+
+Set `isSync: true` to call a method synchronously from JavaScript on the JavaScript thread. The method returns its value directly instead of using a callback or a promise:
+
+``` swift
+@ReactMethod(isSync: true)
+@objc func defaultLocation() -> String {
+  "Las Vegas"
+}
+```
+
+``` js
+const location = Calendar.defaultLocation();
+```
+
+> **Note**
+> The return type must be a class type or `Any`. A method with a return type that is not marked `isSync: true` produces a compiler warning.
+
+**Queues**
+
+By default a module is initialized on a global queue and its methods are called on a global queue. If the module touches UIKit or has to be ready before any JavaScript runs, use the `requiresMainQueueSetup` and `methodQueue` arguments:
+
+``` swift
+@ReactModule(requiresMainQueueSetup: true, methodQueue: .main)
+class CalendarModule: NSObject, RCTBridgeModule {
+}
+```
+
+> **Note**
+> `@ReactView` always sets `requiresMainQueueSetup` to `true` and `methodQueue` to `.main`.
+
 **Inheritance**
 
 It's possible to inherit another native module (which implements `RCTBridgeModule` protocol) and override existing or append additional functionality. For instance, to signal events to JavaScript you can subclass `RCTEventEmitter`:
@@ -242,6 +278,13 @@ Now to actually disable zooming, we set the property in JavaScript:
 
 ``` js
 <MapView style={{flex: 1}} zoomEnabled={false} />
+```
+
+By default a property is set on the view by its own name. Use the `keyPath` argument to set a value at another key path of the view:
+
+``` swift
+@ReactProperty(keyPath: "layer.cornerRadius")
+var cornerRadius: CGFloat?
 ```
 
 For more complex properties you can pass `json` from JavaScript directly to native properties of your view (if they are implemented) or use `isCustom` argument to inform React Native that a custom setter is implemented on your view manager:
@@ -364,6 +407,25 @@ function App(): React.JSX.Element {
 
 For more details about Native UI Components, see: https://reactnative.dev/docs/native-components-ios.
 
+### TypeScript
+
+React Native does not generate types for native code, so declare them yourself:
+
+``` ts
+import {NativeModules, requireNativeComponent, ViewProps} from 'react-native';
+
+interface CalendarModule {
+  createEvent(title: string, location: string): Promise<number>;
+  defaultLocation(): string;
+}
+export const Calendar = NativeModules.Calendar as CalendarModule;
+
+interface MapViewProps extends ViewProps {
+  zoomEnabled?: boolean;
+}
+export const MapView = requireNativeComponent<MapViewProps>('MapView');
+```
+
 ## Documentation
 
 ### `@ReactModule`
@@ -415,6 +477,55 @@ The macro exports a property of a native view to JavaScript.
 - **keyPath**: An arbitrary key path in the view to set a value.
 - **isCustom**: Handling a property with a custom setter `@objc func set_Name(_ value: Type, forView: ViewType?, withDefaultView: ViewType?)` on a native UI component. Defaults to `false`.
 
+### Supported types
+
+Parameters of `@ReactMethod` functions, return types and `@ReactProperty` types are converted by React Native's own converters. The macros accept the following Swift types, optionally wrapped in `Optional` (`T?`, `T!`):
+
+| Category | Swift types |
+| --- | --- |
+| Strings and values | `String`, `Date`, `Data`, `URL`, `URLRequest`, `IndexSet`, `Locale`, `TimeZone`, `NSNumber` |
+| Numbers | `Bool`, `Int`, `Int8`...`Int64`, `UInt`, `UInt8`...`UInt64`, `Float`, `Float32`, `Double`, `Float64`, `TimeInterval`, `CGFloat` |
+| Structures | `CGPoint`, `CGSize`, `CGRect`, `CGAffineTransform`, `UIEdgeInsets`, `CGColor` |
+| Colors | `UIColor`, `NSColor` |
+| Collections | `[T]` / `Array<T>`, `[K: V]` / `Dictionary<K, V>`, `Set<T>`, `NSArray`, `NSDictionary`, `NSSet` |
+| Any object | `Any`, `AnyObject`, `AnyHashable`, `NSObject` |
+| Blocks | `RCTResponseSenderBlock`, `RCTResponseErrorBlock`, `RCTPromiseResolveBlock`, `RCTPromiseRejectBlock`, `RCTDirectEventBlock`, `RCTBubblingEventBlock`, `RCTCapturingEventBlock` |
+
+Types can be qualified with a module (`Foundation.Date`). Any other type produces the `type is not supported` error. A return type of a method must be a class type or `Any`, so numbers and structures can't be returned.
+
+### Compile-time diagnostics
+
+The macros check the declaration they are attached to and report these problems in Xcode:
+
+| Message | Cause |
+| --- | --- |
+| `can only be applied to a class` | `@ReactModule` or `@ReactView` is attached to something other than a class. |
+| `can't be applied to a generic class` | `@ReactModule` or `@ReactView` is attached to a generic class. |
+| `must inherit 'NSObject' or an existing module` | A `@ReactModule` class has no superclass. |
+| `must conform 'RCTBridgeModule'` | A `@ReactModule` class inherits `NSObject` but doesn't conform to `RCTBridgeModule`. |
+| `must inherit 'RCTViewManager' or an existing view manager` | A `@ReactView` class has no superclass or inherits only `NSObject`. |
+| `can only be applied to a func` | `@ReactMethod` is attached to something other than a function. |
+| `must be marked with '@objc'` | A `@ReactMethod` function has no `@objc` attribute. |
+| `functions are not supported` | A `@ReactMethod` function is `static`, `class`, `async` or `throws`. |
+| `Method name ... is used more than once` | Two `@ReactMethod` functions in a class have the same JavaScript name. Set a unique `jsName`. |
+| `Return type must be any class type or 'Any'` | A `@ReactMethod` function returns a number, structure or block. |
+| `Functions with a defined return type should be synchronous` | A warning: a `@ReactMethod` function returns a value without `isSync: true`. |
+| `can only be applied to a single variable` | `@ReactProperty` is attached to something other than a variable. |
+| `has not been given an explicit type` | A `@ReactProperty` variable has no type annotation. |
+| `can only be used in a class marked with @ReactView` | `@ReactProperty` is used outside a `@ReactView` class. |
+| `can only be used in a class marked with @ReactModule or @ReactView` | `@ReactMethod` is used outside of such a class. |
+| `can't be nil, omit the argument to use the default value` | A macro argument is explicitly set to `nil`. |
+
+### How it works
+
+The macros generate the members that `RCT_EXPORT_MODULE`, `RCT_EXPORT_METHOD` and `RCT_EXPORT_VIEW_PROPERTY` produce in Objective-C:
+
+- `@ReactModule` and `@ReactView` add a registration of the class with `RCTRegisterModule`, plus `moduleName()`, `requiresMainQueueSetup()` and, if you pass `methodQueue`, a `methodQueue` property. With Swift 6.3 or later the registration runs from a module initialization function, with earlier compilers from an `@objc` `_registerModule()` method.
+- `@ReactMethod` adds an `@objc` `__rct_export__...` function that returns the JavaScript name, the Objective-C selector and the `isSync` flag of the method.
+- `@ReactProperty` adds an `@objc` `propConfig_<name>()` function that returns the Objective-C type and the key path of the property.
+
+To see the generated code in Xcode, right-click a macro and choose `Expand Macro`.
+
 ## Requirements
 
 - Xcode 16 or later.
@@ -456,6 +567,12 @@ let package = Package(
     ...
 )
 ```
+
+## Troubleshooting
+
+- **Xcode asks to trust the macro.** `ReactBridge` is a Swift macro package. Choose `Trust & Enable` in the prompt, or in the Issue navigator.
+- **A build on CI fails because the macro isn't trusted.** Pass `-skipMacroValidation` to `xcodebuild`.
+- **A method or property isn't visible in JavaScript.** Check the compile-time diagnostics above. The usual causes are a missing `@objc` on a `@ReactMethod` function, or a `@ReactProperty` declared outside a `@ReactView` class.
 
 ## Licensing
 
