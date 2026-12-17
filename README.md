@@ -1,6 +1,6 @@
 # ReactBridge
 
-[![Swift 6.3, 6.2, 6.1, 6.0](https://img.shields.io/badge/Swift-6.3%20|%206.2%20|%206.1|%206.0-f48041.svg?style=flat&logo=swift)](https://developer.apple.com/swift)
+[![Swift 6.4, 6.3, 6.2, 6.1](https://img.shields.io/badge/Swift-6.4%20|%206.3%20|%206.2%20|%206.1-f48041.svg?style=flat&logo=swift)](https://developer.apple.com/swift)
 ![Platforms: iOS, macOS, tvOS, visionOS, watchOS](https://img.shields.io/badge/Platforms-iOS%20|%20macOS%20|%20tvOS%20|%20visionOS%20|%20watchOS%20-blue.svg?style=flat&logo=apple)
 [![Swift Package Manager: compatible](https://img.shields.io/badge/Swift%20Package%20Manager-compatible-4BC51D.svg?style=flat&logo=apple)](https://swift.org/package-manager/)
 [![React Native: 0.60](https://img.shields.io/badge/React%20Native-0.60-61dafb.svg?style=flat&logo=react)](https://reactnative.dev/)
@@ -8,10 +8,42 @@
 [![codecov](https://codecov.io/gh/ikhvorost/ReactBridge/graph/badge.svg?token=0MNGNA5W90)](https://codecov.io/gh/ikhvorost/ReactBridge)
 [![Swift Doc Coverage](https://img.shields.io/badge/Swift%20Doc%20Coverage-100%25-f39f37?logo=google-docs&logoColor=white)](https://github.com/ikhvorost/swift-doc-coverage)
 
-[![Donate](https://www.paypalobjects.com/en_US/i/btn/btn_donate_SM.gif)](https://www.paypal.com/donate/?hosted_button_id=TSPDD3ZAAH24C)
-
 `ReactBridge` provides Swift macros for React Native to expose Native Modules and UI Components to JavaScript.
 
+Without it, a Swift native module needs a separate Objective-C file that repeats every declaration:
+
+``` objc
+@interface RCT_EXTERN_MODULE(Calendar, NSObject)
+RCT_EXTERN_METHOD(createEvent:(NSString *)title location:(NSString *)location)
+@end
+```
+
+With `ReactBridge` you annotate the Swift code itself and the macros generate the registration:
+
+``` swift
+import React
+import ReactBridge
+
+@ReactModule(jsName: "Calendar")
+class CalendarModule: NSObject, RCTBridgeModule {
+
+  @ReactMethod
+  @objc func createEvent(title: String, location: String) {
+    print("Create event '\(title)' at '\(location)'")
+  }
+}
+```
+
+``` js
+import { NativeModules } from 'react-native';
+
+NativeModules.Calendar.createEvent('Wedding', 'Las Vegas');
+```
+
+- [Requirements](#requirements)
+- [Installation](#installation)
+  - [XCode](#xcode)
+  - [Swift Package](#swift-package)
 - [Getting Started](#getting-started)
   - [Native Module](#native-module)
   - [Native UI Component](#native-ui-component)
@@ -24,12 +56,50 @@
   - [Supported types](#supported-types)
   - [Compile-time diagnostics](#compile-time-diagnostics)
   - [How it works](#how-it-works)
-- [Requirements](#requirements)
-- [Installation](#installation)
-  - [XCode](#xcode)
-  - [Swift Package](#swift-package)
 - [Troubleshooting](#troubleshooting)
 - [Licensing](#licensing)
+
+## Requirements
+
+- Xcode 16.3 or later.
+- Swift 6.1 or later.
+- React Native 0.60 or later. The package builds on the `RCTBridgeModule` / `RCTViewManager` bridge API, so with the New Architecture it depends on React Native's interoperability layer.
+- Minimum deployment targets: iOS 13, macOS 10.15, tvOS 13, visionOS 1, watchOS 6. React Native itself only supports a subset of these platforms.
+
+## Installation
+
+### XCode
+
+1. Select `File > Add Package Dependencies...`. (Note: The menu options may vary depending on the version of Xcode being used.)
+2. Enter the URL for the package repository: `https://github.com/ikhvorost/ReactBridge.git`
+3. Enter a specific version or a range of versions for `Dependency Rule` and a needed target for `Add to Project`.
+4. Import the package in your source files: 
+```
+import React
+import ReactBridge
+...
+```
+
+### Swift Package
+
+For a swift package you can add `ReactBridge` directly to your dependencies in your `Package.swift` file:
+
+```swift
+let package = Package(
+    ...
+    dependencies: [
+        .package(url: "https://github.com/ikhvorost/ReactBridge.git", from: "1.6.2")
+    ],
+    targets: [
+        .target(name: "YourPackage",
+            dependencies: [
+                .product(name: "ReactBridge", package: "ReactBridge")
+            ]
+        ),
+        ...
+    ...
+)
+```
 
 ## Getting Started
 
@@ -438,9 +508,11 @@ The macro exports and registers a class as a native module for React Native.
 
 **Parameters**
 
-- **jsName**: JavaScript module name. If omitted, the JavaScript module name will match the class name.
-- **requiresMainQueueSetup**: Let React Native know if your module needs to be initialized on the main queue, before any JavaScript code executes. If value is `false` a class initializer will be called on a global queue. Defaults to `false`.
-- **methodQueue**: The queue that will be used to call all exported methods. By default exported methods will call on a global queue.
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `jsName` | `String?` | `nil` | JavaScript module name. If omitted, it matches the class name. |
+| `requiresMainQueueSetup` | `Bool` | `false` | Whether the module must be initialized on the main queue, before any JavaScript code executes. If `false`, the class initializer is called on a global queue. |
+| `methodQueue` | `DispatchQueue?` | `nil` | The queue used to call all exported methods. If omitted, exported methods are called on a global queue. |
 
 ### `@ReactMethod`
 
@@ -451,8 +523,11 @@ The macro exposes a method of a native module to JavaScript.
 ```
 
 **Parameters**
-- **jsName**: JavaScript method name. If omitted, the JavaScript method name will match the method name.
-- **isSync**: Calling the method asynchronously or synchronously. If value is `true` the method is called from JavaScript synchronously on the JavaScript thread. Defaults to `false`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `jsName` | `String?` | `nil` | JavaScript method name. If omitted, it matches the method name. |
+| `isSync` | `Bool` | `false` | If `true`, JavaScript calls the method synchronously on the JavaScript thread. Otherwise the call is asynchronous. |
 
 ### `@ReactView`
 
@@ -463,7 +538,10 @@ The macro exports and registers a class as a native UI component for React Nativ
 ```
 
 **Parameters**
-- **jsName**: JavaScript UI component name. If omitted, the JavaScript UI component name will match the class name.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `jsName` | `String?` | `nil` | JavaScript UI component name. If omitted, it matches the class name. |
 
 ### `@ReactProperty`
 
@@ -474,8 +552,11 @@ The macro exports a property of a native view to JavaScript.
 ```
 
 **Parameters**
-- **keyPath**: An arbitrary key path in the view to set a value.
-- **isCustom**: Handling a property with a custom setter `@objc func set_Name(_ value: Type, forView: ViewType?, withDefaultView: ViewType?)` on a native UI component. Defaults to `false`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `keyPath` | `String?` | `nil` | Key path in the view where the value is set. If omitted, it matches the property name. |
+| `isCustom` | `Bool` | `false` | If `true`, the value is handled by a custom setter on the view manager: `@objc func set_Name(_ value: Type, forView: ViewType?, withDefaultView: ViewType?)`. |
 
 ### Supported types
 
@@ -525,48 +606,6 @@ The macros generate the members that `RCT_EXPORT_MODULE`, `RCT_EXPORT_METHOD` an
 - `@ReactProperty` adds an `@objc` `propConfig_<name>()` function that returns the Objective-C type and the key path of the property.
 
 To see the generated code in Xcode, right-click a macro and choose `Expand Macro`.
-
-## Requirements
-
-- Xcode 16 or later.
-- Swift 6.0 or later.
-- React Native 0.60 or later. The package builds on the `RCTBridgeModule` / `RCTViewManager` bridge API, so with the New Architecture it depends on React Native's interoperability layer.
-- Minimum deployment targets: iOS 13, macOS 10.15, tvOS 13, visionOS 1, watchOS 6. React Native itself only supports a subset of these platforms.
-
-## Installation
-
-### XCode
-
-1. Select `File > Add Package Dependencies...`. (Note: The menu options may vary depending on the version of Xcode being used.)
-2. Enter the URL for the package repository: `https://github.com/ikhvorost/ReactBridge.git`
-3. Enter a specific version or a range of versions for `Dependency Rule` and a needed target for `Add to Project`.
-4. Import the package in your source files: 
-```
-import React
-import ReactBridge
-...
-```
-
-### Swift Package
-
-For a swift package you can add `ReactBridge` directly to your dependencies in your `Package.swift` file:
-
-```swift
-let package = Package(
-    ...
-    dependencies: [
-        .package(url: "https://github.com/ikhvorost/ReactBridge.git", from: "1.6.2")
-    ],
-    targets: [
-        .target(name: "YourPackage",
-            dependencies: [
-                .product(name: "ReactBridge", package: "ReactBridge")
-            ]
-        ),
-        ...
-    ...
-)
-```
 
 ## Troubleshooting
 
