@@ -143,7 +143,7 @@ Calendar.createEvent('Wedding', 'Las Vegas')
 
 **Inheritance**
 
-It's possible to inherit an other native module (which implements `RCTBridgeModule` protocol) and override existing or append additional functionality. For instance, to signal events to JavaScript you can subclass `RCTEventEmitter`:
+It's possible to inherit another native module (which implements `RCTBridgeModule` protocol) and override existing or append additional functionality. For instance, to signal events to JavaScript you can subclass `RCTEventEmitter`:
 
 ``` swift
 @ReactModule
@@ -301,7 +301,7 @@ JavaScript code with `region` property:
 
 To deal with events from the user like changing the visible region we can map input event handlers from JavaScript to native view properties with `RCTBubblingEventBlock` type.
 
-Lets add new `onRegionChange` property to a subclass of MKMapView:
+Let's add new `onRegionChange` property to a subclass of MKMapView:
 
 ``` swift
 class NativeMapView: MKMapView {
@@ -377,7 +377,7 @@ The macro exports and registers a class as a native module for React Native.
 **Parameters**
 
 - **jsName**: JavaScript module name. If omitted, the JavaScript module name will match the class name.
-- **requiresMainQueueSetup**: Let React Native know if your module needs to be initialized on the main queue, before any JavaScript code executes. If value is `false` an class initializer will be called on a global queue. Defaults to `false`.
+- **requiresMainQueueSetup**: Let React Native know if your module needs to be initialized on the main queue, before any JavaScript code executes. If value is `false` a class initializer will be called on a global queue. Defaults to `false`.
 - **methodQueue**: The queue that will be used to call all exported methods. By default exported methods will call on a global queue.
 
 ### `@ReactMethod`
@@ -427,8 +427,8 @@ The macro exports a property of a native view to JavaScript.
 ### XCode
 
 1. Select `File > Add Package Dependencies...`. (Note: The menu options may vary depending on the version of Xcode being used.)
-2. Enter the URL for the the package repository: `https://github.com/ikhvorost/ReactBridge.git`
-3. Input a specific version or a range of versions for `Dependency Rule` and a need target for `Add to Project`.
+2. Enter the URL for the package repository: `https://github.com/ikhvorost/ReactBridge.git`
+3. Enter a specific version or a range of versions for `Dependency Rule` and a needed target for `Add to Project`.
 4. Import the package in your source files: 
 ```
 import React
