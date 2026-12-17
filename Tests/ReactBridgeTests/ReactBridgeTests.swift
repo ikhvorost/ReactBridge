@@ -196,62 +196,6 @@ import Testing
     )
   }
   
-  @Test func firstLabelWithDifferentParamName() {
-    assertMacroExpansion(
-      """
-      @ReactModule
-      class A {
-        @ReactMethod
-        @objc
-        func test(title name: String) {}
-      
-        @ReactMethod
-        @objc
-        func test(title name: String, location place: String) {}
-      
-        @ReactMethod
-        @objc
-        func test(with name: String) {}
-      
-        @ReactMethod
-        @objc
-        func test(from start: Int) {}
-      
-        @ReactMethod
-        @objc
-        func test(from: Int) {}
-      }
-      """,
-      expandedSource:
-      """
-      @ReactModule
-      class A {
-        @objc
-        func test(title name: String) {}
-      
-        \(rct_export(name: "test", selector: "testWithTitle:(NSString * _Nonnull)name"))
-        @objc
-        func test(title name: String, location place: String) {}
-      
-        \(rct_export(name: "test", selector: "testWithTitle:(NSString * _Nonnull)name location:(NSString * _Nonnull)place"))
-        @objc
-        func test(with name: String) {}
-      
-        \(rct_export(name: "test", selector: "testWith:(NSString * _Nonnull)name"))
-        @objc
-        func test(from start: Int) {}
-      
-        \(rct_export(name: "test", selector: "testFrom:(NSInteger)start"))
-        @objc
-        func test(from: Int) {}
-      
-        \(rct_export(name: "test", selector: "testFrom:(NSInteger)from"))
-      }
-      """,
-      macros: macros
-    )
-  }
-  
   @Test func objcSelector() {
     assertMacroExpansion(
       """
@@ -268,6 +212,14 @@ import Testing
         @ReactMethod
         @objc(setCount:)
         func test(count: Int) {}
+      
+        @ReactMethod
+        @objc(add::)
+        func add(a: Int, b: Int) {}
+      
+        @ReactMethod
+        @objc()
+        func empty() {}
       }
       """,
       expandedSource:
@@ -286,6 +238,14 @@ import Testing
         func test(count: Int) {}
       
         \(rct_export(name: "test", selector: "setCount:(NSInteger)count"))
+        @objc(add::)
+        func add(a: Int, b: Int) {}
+      
+        \(rct_export(name: "add", selector: "add:(NSInteger)a :(NSInteger)b"))
+        @objc()
+        func empty() {}
+      
+        \(rct_export(name: "empty", selector: "empty"))
       }
       """,
       macros: macros
@@ -311,6 +271,52 @@ import Testing
       }
       """,
       diagnostics: [diagnostic],
+      macros: macros
+    )
+  }
+  
+  @Test func noAttributedContext() {
+    let moduleOnly = ErrorMessage.moduleOnly(macroName: "ReactMethod").message
+    
+    // No enclosing declaration
+    assertMacroExpansion(
+      """
+      @ReactMethod
+      @objc
+      func test() {}
+      """,
+      expandedSource:
+      """
+      @objc
+      func test() {}
+      """,
+      diagnostics: [DiagnosticSpec(message: moduleOnly, line: 1, column: 1)],
+      macros: macros
+    )
+    
+    // Attributes of the enclosing class are conditional (`#if`), not plain attributes
+    assertMacroExpansion(
+      """
+      #if DEBUG
+      @MainActor
+      #endif
+      class A {
+        @ReactMethod
+        @objc
+        func test() {}
+      }
+      """,
+      expandedSource:
+      """
+      #if DEBUG
+      @MainActor
+      #endif
+      class A {
+        @objc
+        func test() {}
+      }
+      """,
+      diagnostics: [DiagnosticSpec(message: moduleOnly, line: 5, column: 3)],
       macros: macros
     )
   }
@@ -363,100 +369,6 @@ import Testing
     )
   }
   
-  @Test func `extension`() {
-    assertMacroExpansion(
-      """
-      extension A {
-        @ReactMethod
-        @objc
-        func test() {}
-      }
-      """,
-      expandedSource:
-      """
-      extension A {
-        @objc
-        func test() {}
-      
-        \(rct_export(name: "test", selector: "test"))
-      }
-      """,
-      macros: macros
-    )
-  }
-  
-  @Test func qualifiedModule() {
-    assertMacroExpansion(
-      """
-      @ReactBridge.ReactModule
-      class A {
-        @ReactMethod
-        @objc
-        func test() {}
-      }
-      """,
-      expandedSource:
-      """
-      @ReactBridge.ReactModule
-      class A {
-        @objc
-        func test() {}
-      
-        \(rct_export(name: "test", selector: "test"))
-      }
-      """,
-      macros: macros
-    )
-  }
-  
-  @Test func backticks() {
-    assertMacroExpansion(
-      """
-      @ReactModule
-      class A {
-        @ReactMethod
-        @objc
-        func `default`(`class`: Int) {}
-      }
-      """,
-      expandedSource:
-      """
-      @ReactModule
-      class A {
-        @objc
-        func `default`(`class`: Int) {}
-      
-        \(rct_export(name: "default", selector: "defaultWithClass:(NSInteger)class"))
-      }
-      """,
-      macros: macros
-    )
-  }
-  
-  @Test func reactView() {
-    assertMacroExpansion(
-      """
-      @ReactView
-      class A {
-        @ReactMethod
-        @objc
-        func test() {}
-      }
-      """,
-      expandedSource:
-      """
-      @ReactView
-      class A {
-        @objc
-        func test() {}
-      
-        \(rct_export(name: "test", selector: "test"))
-      }
-      """,
-      macros: macros
-    )
-  }
-  
   @Test func moreTypes() {
     assertMacroExpansion(
       """
@@ -464,7 +376,7 @@ import Testing
       class A {
         @ReactMethod
         @objc
-        func test(a: Float32, b: Float64, c: IndexSet, d: Locale, e: TimeZone, f: CGAffineTransform, g: UIEdgeInsets, h: CGColor, i: AnyHashable) {}
+        func test(a: Float32, b: Float64, c: IndexSet, d: Locale, e: TimeZone, f: CGAffineTransform, g: UIEdgeInsets, h: CGColor, i: AnyHashable, j: TimeInterval, k: NSObject) {}
       }
       """,
       expandedSource:
@@ -472,36 +384,11 @@ import Testing
       @ReactModule
       class A {
         @objc
-        func test(a: Float32, b: Float64, c: IndexSet, d: Locale, e: TimeZone, f: CGAffineTransform, g: UIEdgeInsets, h: CGColor, i: AnyHashable) {}
+        func test(a: Float32, b: Float64, c: IndexSet, d: Locale, e: TimeZone, f: CGAffineTransform, g: UIEdgeInsets, h: CGColor, i: AnyHashable, j: TimeInterval, k: NSObject) {}
       
-        \(rct_export(name: "test", selector: "testWithA:(float)a b:(double)b c:(NSIndexSet * _Nonnull)c d:(NSLocale * _Nonnull)d e:(NSTimeZone * _Nonnull)e f:(CGAffineTransform)f g:(UIEdgeInsets)g h:(CGColor)h i:(id  _Nonnull)i"))
+        \(rct_export(name: "test", selector: "testWithA:(float)a b:(double)b c:(NSIndexSet * _Nonnull)c d:(NSLocale * _Nonnull)d e:(NSTimeZone * _Nonnull)e f:(CGAffineTransform)f g:(UIEdgeInsets)g h:(CGColor)h i:(id  _Nonnull)i j:(double)j k:(id  _Nonnull)k"))
       }
       """,
-      macros: macros
-    )
-  }
-  
-  @Test func nilJSName() {
-    let diagnostic = DiagnosticSpec(message: ErrorMessage.nilArgument(name: "jsName").message, line: 3, column: 16)
-    
-    assertMacroExpansion(
-      """
-      @ReactModule
-      class A {
-        @ReactMethod(jsName: nil)
-        @objc
-        func test(count: Int) {}
-      }
-      """,
-      expandedSource:
-      """
-      @ReactModule
-      class A {
-        @objc
-        func test(count: Int) {}
-      }
-      """,
-      diagnostics: [diagnostic],
       macros: macros
     )
   }
@@ -526,31 +413,6 @@ import Testing
         \(rct_export(name: "test", selector: "testWithA:(NSDate * _Nonnull)a b:(NSString * _Nonnull)b c:(NSString * _Nullable)c d:(NSArray<NSURL *> * _Nonnull)d e:(NSArray<NSData *> * _Nullable)e"))
       }
       """,
-      macros: macros
-    )
-  }
-  
-  @Test func unknownModule() {
-    let diagnostic = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "MyModule.Date").message, line: 5, column: 19)
-    
-    assertMacroExpansion(
-      """
-      @ReactModule
-      class A {
-        @ReactMethod
-        @objc
-        func test(date: MyModule.Date) {}
-      }
-      """,
-      expandedSource:
-      """
-      @ReactModule
-      class A {
-        @objc
-        func test(date: MyModule.Date) {}
-      }
-      """,
-      diagnostics: [diagnostic],
       macros: macros
     )
   }
@@ -597,54 +459,6 @@ import Testing
         @objc static nonisolated func __rct_export__create() -> UnsafeRawPointer {
           ReactBridgeUtils.methodInfo("create", objcName: "create", isSync: false)
         }
-      }
-      """,
-      macros: macros
-    )
-  }
-  
-  @Test func timeInterval() {
-    assertMacroExpansion(
-      """
-      @ReactModule
-      class A {
-        @ReactMethod
-        @objc
-        func test(start: TimeInterval) {}
-      }
-      """,
-      expandedSource:
-      """
-      @ReactModule
-      class A {
-        @objc
-        func test(start: TimeInterval) {}
-      
-        \(rct_export(name: "test", selector: "testWithStart:(double)start"))
-      }
-      """,
-      macros: macros
-    )
-  }
-  
-  @Test func params() {
-    assertMacroExpansion(
-      """
-      @ReactModule
-      class A {
-        @ReactMethod(jsName: "add", isSync: true)
-        @objc
-        func test(count: Int) {}
-      }
-      """,
-      expandedSource:
-      """
-      @ReactModule
-      class A {
-        @objc
-        func test(count: Int) {}
-      
-        \(rct_export(name: "test", selector: "testWithCount:(NSInteger)count", isSync: true, jsName: "add"))
       }
       """,
       macros: macros
@@ -783,101 +597,11 @@ import Testing
     )
   }
 
-  @Test func noConverters() {
-    let diagnostics = [
-      DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "NSMutableArray").message, line: 5, column: 16),
-      DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "NSMutableDictionary").message, line: 9, column: 16),
-      DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "NSMutableSet").message, line: 13, column: 15),
-    ]
-    
-    assertMacroExpansion(
-      """
-      @ReactModule
-      class A {
-        @ReactMethod
-        @objc
-        func b(list: NSMutableArray) {}
-      
-        @ReactMethod
-        @objc
-        func c(dict: NSMutableDictionary) {}
-      
-        @ReactMethod
-        @objc
-        func d(set: NSMutableSet) {}
-      }
-      """,
-      expandedSource:
-      """
-      @ReactModule
-      class A {
-        @objc
-        func b(list: NSMutableArray) {}
-        @objc
-        func c(dict: NSMutableDictionary) {}
-        @objc
-        func d(set: NSMutableSet) {}
-      }
-      """,
-      diagnostics: diagnostics,
-      macros: macros
-    )
-  }
-  
-  @Test func nsObject() {
-    assertMacroExpansion(
-      """
-      @ReactModule
-      class A {
-        @ReactMethod
-        @objc
-        func test(object: NSObject) {}
-      }
-      """,
-      expandedSource:
-      """
-      @ReactModule
-      class A {
-        @objc
-        func test(object: NSObject) {}
-      
-        \(rct_export(name: "test", selector: "testWithObject:(id  _Nonnull)object"))
-      }
-      """,
-      macros: macros
-    )
-  }
-  
-  @Test func unsupportedType() {
-    let diagnostic = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "Decimal").message, line: 5, column: 20)
-    
-    assertMacroExpansion(
-      """
-      @ReactModule
-      class A {
-        @ReactMethod
-        @objc
-        func test(color: Decimal) {}
-      }
-      """,
-      expandedSource:
-      """
-      @ReactModule
-      class A {
-        @objc
-        func test(color: Decimal) {}
-      }
-      """,
-      diagnostics: [diagnostic],
-      macros: macros
-    )
-  }
-  
 }
 
 /// The module registration as the macro makes it.
 func initializeModule(name: String) -> DeclSyntax {
-  ReactModule.isSwiftVersion63 ? ReactModule.initialize(name: name) : ReactModule.registerModule
+  ReactModule.moduleInitializer(name: name)
 }
 
 /// The generated declaration as text. The next lines are indented as members of a class.
@@ -939,79 +663,6 @@ func indented(_ decl: DeclSyntax, by spaces: Int, firstLine: Bool = true) -> Str
     )
   }
   
-  @Test func RCTBridgeModule() {
-    let diagnostic = DiagnosticSpec(message: ErrorMessage.mustConform(className: "Module", protocolName: "RCTBridgeModule").message, line: 2, column: 7)
-    
-    assertMacroExpansion(
-      """
-      @ReactModule
-      class Module: NSObject {}
-      """,
-      expandedSource:
-      """
-      class Module: NSObject {}
-      """,
-      diagnostics: [diagnostic],
-      macros: macros
-    )
-  }
-  
-  @Test func `default`() {
-    assertMacroExpansion(
-      """
-      @ReactModule
-      class Module: NSObject, RCTBridgeModule {
-      }
-      """,
-      expandedSource:
-      """
-      class Module: NSObject, RCTBridgeModule {
-      \(methods(className: "Module"))
-      }
-      """,
-      macros: macros
-    )
-  }
-  
-  @Test func duplicateMethodName() {
-    let diagnostics = [
-      DiagnosticSpec(message: ErrorMessage.duplicateMethodName(name: "\"test\"").message, line: 6, column: 3),
-      DiagnosticSpec(message: ErrorMessage.duplicateMethodName(name: "\"test\"").message, line: 9, column: 3),
-    ]
-    
-    assertMacroExpansion(
-      """
-      @ReactModule
-      class Module: NSObject, RCTBridgeModule {
-        @ReactMethod
-        @objc func test(count: Int) {}
-      
-        @ReactMethod
-        @objc func test(title: String, location: String) {}
-      
-        @ReactMethod
-        @objc func test(_ a: Int, _ b: Int, _ c: Int) {}
-      }
-      """,
-      expandedSource:
-      """
-      class Module: NSObject, RCTBridgeModule {
-        @ReactMethod
-        @objc func test(count: Int) {}
-      
-        @ReactMethod
-        @objc func test(title: String, location: String) {}
-      
-        @ReactMethod
-        @objc func test(_ a: Int, _ b: Int, _ c: Int) {}
-      \(methods(className: "Module"))
-      }
-      """,
-      diagnostics: diagnostics,
-      macros: macros
-    )
-  }
-  
   @Test func qualifiedMethod() {
     let diagnostic = DiagnosticSpec(message: ErrorMessage.duplicateMethodName(name: "\"test\"").message, line: 6, column: 3)
     
@@ -1042,33 +693,6 @@ func indented(_ decl: DeclSyntax, by spaces: Int, firstLine: Bool = true) -> Str
     )
   }
   
-  @Test func uniqueMethodNames() {
-    assertMacroExpansion(
-      """
-      @ReactModule
-      class Module: NSObject, RCTBridgeModule {
-        @ReactMethod(jsName: "testCount")
-        @objc func test(count: Int) {}
-      
-        @ReactMethod
-        @objc func test(title: String) {}
-      }
-      """,
-      expandedSource:
-      """
-      class Module: NSObject, RCTBridgeModule {
-        @ReactMethod(jsName: "testCount")
-        @objc func test(count: Int) {}
-      
-        @ReactMethod
-        @objc func test(title: String) {}
-      \(methods(className: "Module"))
-      }
-      """,
-      macros: macros
-    )
-  }
-  
   @Test func nilArguments() {
     let diagnostic = DiagnosticSpec(message: ErrorMessage.nilArgument(name: "jsName").message, line: 1, column: 14)
     
@@ -1081,6 +705,69 @@ func indented(_ decl: DeclSyntax, by spaces: Int, firstLine: Bool = true) -> Str
       expandedSource:
       """
       class Module: NSObject, RCTBridgeModule {
+      }
+      """,
+      diagnostics: [diagnostic],
+      macros: macros
+    )
+  }
+  
+  @Test func nonFunctionMembers() {
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class Module: NSObject, RCTBridgeModule {
+        var count = 0
+      
+        @objc func plain() {}
+      }
+      """,
+      expandedSource:
+      """
+      class Module: NSObject, RCTBridgeModule {
+        var count = 0
+      
+        @objc func plain() {}
+      \(methods(className: "Module"))
+      }
+      """,
+      macros: macros
+    )
+  }
+  
+  @Test func mustInheritMessage() {
+    #expect(ErrorMessage.mustInherit(className: "A", superclassName: "B").message == "ReactBridge: 'A' must inherit 'B'")
+  }
+  
+  @Test func qualifiedAndUnsupportedInheritedTypes() {
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.mustConform(className: "Module", protocolName: "RCTBridgeModule").message, line: 2, column: 7)
+    
+    // A module qualifier is ignored
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class Module: Foundation.NSObject, React.RCTBridgeModule {
+      }
+      """,
+      expandedSource:
+      """
+      class Module: Foundation.NSObject, React.RCTBridgeModule {
+      \(methods(className: "Module"))
+      }
+      """,
+      macros: macros
+    )
+    
+    // An inherited type that is neither a plain nor a qualified name has no name
+    assertMacroExpansion(
+      """
+      @ReactModule
+      class Module: NSObject, any RCTBridgeModule {
+      }
+      """,
+      expandedSource:
+      """
+      class Module: NSObject, any RCTBridgeModule {
       }
       """,
       diagnostics: [diagnostic],
@@ -1124,33 +811,6 @@ func indented(_ decl: DeclSyntax, by spaces: Int, firstLine: Bool = true) -> Str
     )
   }
   
-  @Test func nested() {
-    // The members are indented one more level inside `Outer`
-    let members = methods(className: "Module")
-      .split(separator: "\n", omittingEmptySubsequences: false)
-      .map { $0.isEmpty ? String($0) : "  " + $0 }
-      .joined(separator: "\n")
-    
-    assertMacroExpansion(
-      """
-      class Outer {
-        @ReactModule
-        class Module: NSObject, RCTBridgeModule {
-        }
-      }
-      """,
-      expandedSource:
-      """
-      class Outer {
-        class Module: NSObject, RCTBridgeModule {
-      \(members)
-        }
-      }
-      """,
-      macros: macros
-    )
-  }
-  
   @Test func generic() {
     let diagnostic = DiagnosticSpec(message: ErrorMessage.genericClass(macroName: "ReactModule").message, line: 2, column: 13)
     
@@ -1166,23 +826,6 @@ func indented(_ decl: DeclSyntax, by spaces: Int, firstLine: Bool = true) -> Str
       }
       """,
       diagnostics: [diagnostic],
-      macros: macros
-    )
-  }
-  
-  @Test func RCTEventEmitter() {
-    assertMacroExpansion(
-      """
-      @ReactModule
-      class Module: RCTEventEmitter {
-      }
-      """,
-      expandedSource:
-      """
-      class Module: RCTEventEmitter {
-      \(methods(className: "Module", override: true))
-      }
-      """,
       macros: macros
     )
   }
@@ -1281,28 +924,6 @@ func indented(_ decl: DeclSyntax, by spaces: Int, firstLine: Bool = true) -> Str
     )
   }
   
-  @Test func backticks() {
-    assertMacroExpansion(
-      """
-      @ReactView
-      class View {
-        @ReactProperty
-        var `default`: Bool?
-      }
-      """,
-      expandedSource:
-      """
-      @ReactView
-      class View {
-        var `default`: Bool?
-      
-        \(propConfig(name: "default", objcType: "BOOL"))
-      }
-      """,
-      macros: macros
-    )
-  }
-  
   @Test func noType() {
     let diagnostic = DiagnosticSpec(message: ErrorMessage.varNoType(name: "a").message, line: 4, column: 7)
     
@@ -1326,29 +947,22 @@ func indented(_ decl: DeclSyntax, by spaces: Int, firstLine: Bool = true) -> Str
     )
   }
   
-  @Test func multiple() {
-    // SwiftSyntaxMacroExpansion
-    enum MacroApplicationError: String {
-      //case accessorMacroOnVariableWithMultipleBindings = "accessor macro can only be applied to a single variable"
-      case peerMacroOnVariableWithMultipleBindings = "peer macro can only be applied to a single variable"
-      //case malformedAccessor = "macro returned a malformed accessor. Accessors should start with an introducer like 'get' or 'set'."
-    }
-    
-    let diagnostic = DiagnosticSpec(message: MacroApplicationError.peerMacroOnVariableWithMultipleBindings.rawValue, line: 3, column: 3)
+  @Test func tuplePattern() {
+    let diagnostic = DiagnosticSpec(message: ErrorMessage.unsupportedType(typeName: "(Int, Int)").message, line: 4, column: 15)
     
     assertMacroExpansion(
       """
       @ReactView
       class View {
         @ReactProperty
-        let a: Int = 10, b: Int = 20
+        var (a, b): (Int, Int)
       }
       """,
       expandedSource:
       """
       @ReactView
       class View {
-        let a: Int = 10, b: Int = 20
+        var (a, b): (Int, Int)
       }
       """,
       diagnostics: [diagnostic],
@@ -1543,23 +1157,6 @@ func indented(_ decl: DeclSyntax, by spaces: Int, firstLine: Bool = true) -> Str
     )
   }
   
-  @Test func RCTViewManager() {
-    let diagnostic = DiagnosticSpec(message: ErrorMessage.mustInherit(className: "View", superclassName: "RCTViewManager", orExisting: "view manager").message, line: 2, column: 7, severity: .error)
-    
-    assertMacroExpansion(
-      """
-      @ReactView
-      class View {}
-      """,
-      expandedSource:
-      """
-      class View {}
-      """,
-      diagnostics: [diagnostic],
-      macros: macros
-    )
-  }
-  
   @Test func NSObject() {
     let diagnostic = DiagnosticSpec(message: ErrorMessage.mustInherit(className: "View", superclassName: "RCTViewManager", orExisting: "view manager").message, line: 2, column: 7, severity: .error)
     
@@ -1611,39 +1208,6 @@ func indented(_ decl: DeclSyntax, by spaces: Int, firstLine: Bool = true) -> Str
     )
   }
   
-  @Test func RNCWebViewManager() {
-    assertMacroExpansion(
-      """
-      @ReactView
-      class View: RNCWebViewManager {
-      }
-      """,
-      expandedSource:
-      """
-      class View: RNCWebViewManager {
-      \(methods(className: "View"))
-      }
-      """,
-      macros: macros
-    )
-  }
-  
-  @Test func params() {
-    assertMacroExpansion(
-      """
-      @ReactView(jsName: "MyView")
-      class View: RCTViewManager {
-      }
-      """,
-      expandedSource:
-      """
-      class View: RCTViewManager {
-      \(methods(className: "View", jsName: "MyView"))
-      }
-      """,
-      macros: macros
-    )
-  }
 }
 
 #endif

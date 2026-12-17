@@ -57,12 +57,9 @@ extension ReactView: MemberMacro {
       try node.validateNoNilArguments()
       
       let jsName = node.arguments()["jsName"]?.stringValue ?? "\"\(className)\""
-      let initialize = ReactModule.isSwiftVersion63
-        ? ReactModule.initialize(name: className)
-        : ReactModule.registerModule
       
       return [
-        initialize,
+        ReactModule.moduleInitializer(name: className),
         ReactModule.moduleName(name: jsName, override: true),
         ReactModule.requiresMainQueueSetup(value: true, override: true),
         ReactModule.methodQueue(queue: ".main", override: true)

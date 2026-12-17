@@ -33,14 +33,14 @@ open class ReactModule {
 
 extension ReactModule: MemberMacro {
 
-  /// Swift 6.3 or later supports module initialization functions (`@section`)
-  static let isSwiftVersion63: Bool = {
+  /// The module registration: Swift 6.3 or later supports module initialization functions (`@section`).
+  static func moduleInitializer(name: String) -> DeclSyntax {
 #if compiler(>=6.3)
-    true
+    initialize(name: name)
 #else
-    false
+    registerModule
 #endif
-  }()
+  }
 
   static func initialize(name: String) -> DeclSyntax {
     """
@@ -141,12 +141,9 @@ extension ReactModule: MemberMacro {
       let arguments = node.arguments()
       let jsName = arguments["jsName"]?.stringValue ?? "\"\(className)\""
       let mainQueueSetup = arguments["requiresMainQueueSetup"]?.boolValue == true
-      let initialize = isSwiftVersion63
-        ? initialize(name: className)
-        : registerModule
       
       var items: [DeclSyntax] = [
-        initialize,
+        moduleInitializer(name: className),
         moduleName(name: jsName, override: override),
         requiresMainQueueSetup(value: mainQueueSetup, override: override),
       ]
