@@ -386,9 +386,6 @@ The macro exposes a method of a native module to JavaScript.
 - **jsName**: JavaScript method name. If omitted, the JavaScript method name will match the method name.
 - **isSync**: Calling the method asynchronously or synchronously. If value is `true` the method is called from JavaScript synchronously on the JavaScript thread. Defaults to `false`.
 
-> **Note**
-> If you choose to use a method synchronously, your app can no longer use the Google Chrome debugger. This is because synchronous methods require the JS VM to share memory with the app. For the Google Chrome debugger, React Native runs inside the JS VM in Google Chrome, and communicates asynchronously with the mobile devices via WebSockets.
-
 ### `@ReactView`
 
 The macro exports and registers a class as a native UI component for React Native.
@@ -414,9 +411,10 @@ The macro exports a property of a native view to JavaScript.
 
 ## Requirements
 
-- Xcode 15 or later.
-- Swift 5.9 or later.
-- React Native 0.60 or later.
+- Xcode 16 or later.
+- Swift 6.0 or later.
+- React Native 0.60 or later. The package builds on the `RCTBridgeModule` / `RCTViewManager` bridge API, so with the New Architecture it depends on React Native's interoperability layer.
+- Minimum deployment targets: iOS 13, macOS 10.15, tvOS 13, visionOS 1, watchOS 6. React Native itself only supports a subset of these platforms.
 
 ## Installation
 
@@ -440,7 +438,7 @@ For a swift package you can add `ReactBridge` directly to your dependencies in y
 let package = Package(
     ...
     dependencies: [
-        .package(url: "https://github.com/ikhvorost/ReactBridge.git", from: "1.0.0")
+        .package(url: "https://github.com/ikhvorost/ReactBridge.git", from: "1.6.2")
     ],
     targets: [
         .target(name: "YourPackage",
