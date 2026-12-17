@@ -95,10 +95,13 @@ Methods marked with `@ReactMethod` macro are asynchronous by default but if it's
 @ReactMethod
 @objc func createEvent(title: String, location: String, callback: RCTResponseSenderBlock) {
   print("Create event '\(title)' at '\(location)'")
-  let eventId = 10;
+  let eventId = 10
   callback([eventId])
 }
 ```
+
+> **Note**
+> If the callback is called after the method returns (for example from an asynchronous task), mark the parameter as `@escaping`: `callback: @escaping RCTResponseSenderBlock`. The same applies to `resolve` and `reject` below.
 
 This method could then be accessed in JavaScript using the following:
 
@@ -116,10 +119,11 @@ Native modules can also fulfill promises, which can simplify your JavaScript, es
 @ReactMethod
 @objc func createEvent(title: String, location: String, resolve: RCTPromiseResolveBlock, reject: RCTPromiseRejectBlock) {
   do {
-    let eventId = try createEvent(title: title, location: location)
+    let eventId = try makeEvent(title: title, location: location)
     resolve(eventId)
   }
-  catch let error as NSError {
+  catch {
+    let error = error as NSError
     reject("\(error.code)", error.localizedDescription, error)
   }
 }
@@ -145,7 +149,7 @@ It's possible to inherit an other native module (which implements `RCTBridgeModu
 @ReactModule
 class EventEmitter: RCTEventEmitter {
   
-  static private(set) var shared: EventEmitter?
+  nonisolated(unsafe) static private(set) var shared: EventEmitter?
   
   override init() {
     super.init()
@@ -187,6 +191,7 @@ To expose a native view you should attach `@ReactView` macro to a subclass of `R
 import React
 import ReactBridge
 import MapKit
+import UIKit
 
 @ReactView
 class MapView: RCTViewManager {
@@ -196,6 +201,9 @@ class MapView: RCTViewManager {
   }
 }
 ```
+
+> **Note**
+> The Native UI Component examples use `UIKit` and `MapKit`, so they apply to iOS and tvOS. The JavaScript component name comes from the class name (`MapView`) or from the `jsName` argument of `@ReactView`.
 
 Then you need a little bit of JavaScript to make this a usable React component:
 
@@ -337,18 +345,16 @@ extension MapView: MKMapViewDelegate {
 Calling the `onRegionChange` event handler property results in calling the same callback property in JavaScript:
 
 ``` js
-function App(): JSX.Element {
-  ...
-
-  this.onRegionChange = event => {
+function App(): React.JSX.Element {
+  const onRegionChange = (event: NativeSyntheticEvent<Region>) => {
     const region = event.nativeEvent;
-    console.log(region.latitude)
+    console.log(region.latitude);
   };
 
   return (
     <MapView
       style={{flex: 1}}
-      onRegionChange={this.onRegionChange}
+      onRegionChange={onRegionChange}
     />
   );
 }
