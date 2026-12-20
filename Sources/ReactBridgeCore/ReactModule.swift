@@ -34,15 +34,9 @@ open class ReactModule {
 extension ReactModule: MemberMacro {
 
   /// The module registration: Swift 6.3 or later supports module initialization functions (`@section`).
-  static func moduleInitializer(name: String) -> DeclSyntax {
+  // Only the variant for the current compiler is compiled, so the other one doesn't count as uncovered code.
 #if compiler(>=6.3)
-    initialize(name: name)
-#else
-    registerModule
-#endif
-  }
-
-  static func initialize(name: String) -> DeclSyntax {
+  static func moduleInitializer(name: String) -> DeclSyntax {
     """
     @section("__DATA,__mod_init_func")
     static let initialize_\(raw: name): @convention(c) () -> Void = {
@@ -50,14 +44,16 @@ extension ReactModule: MemberMacro {
     }
     """
   }
-  
+#else
   // Deprecated from Swift 6.3
-  static let registerModule: DeclSyntax =
+  static func moduleInitializer(name: String) -> DeclSyntax {
     """
     @objc static nonisolated func _registerModule() {
       RCTRegisterModule(self)
     }
     """
+  }
+#endif
   
   static func moduleName(name: String, override: Bool = false) -> DeclSyntax {
     """
