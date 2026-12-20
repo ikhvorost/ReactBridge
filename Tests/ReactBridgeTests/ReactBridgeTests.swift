@@ -1725,6 +1725,38 @@ func indented(_ decl: DeclSyntax, by spaces: Int, firstLine: Bool = true) -> Str
     }
   }
   
+  @Test func duplicateMethodNames() {
+    let diagnostics = [
+      DiagnosticSpec(message: ErrorMessage.duplicateMethodName(name: "\"reload\"").message, line: 6, column: 3),
+    ]
+    
+    assertMacroExpansion(
+      """
+      @ReactView
+      class View: RCTViewManager {
+        @ReactMethod
+        @objc func reload() {}
+      
+        @ReactMethod
+        @objc func reload(autoPlay: Bool) {}
+      }
+      """,
+      expandedSource:
+      """
+      class View: RCTViewManager {
+        @ReactMethod
+        @objc func reload() {}
+      
+        @ReactMethod
+        @objc func reload(autoPlay: Bool) {}
+      \(methods(className: "View"))
+      }
+      """,
+      diagnostics: diagnostics,
+      macros: macros
+    )
+  }
+  
   @Test func accessLevels() {
     for (modifier, access) in [("public", "public "), ("open", "public "), ("package", "package "), ("private", ""), ("internal", "")] {
       assertMacroExpansion(

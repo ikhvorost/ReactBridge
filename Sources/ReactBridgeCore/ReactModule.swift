@@ -89,7 +89,7 @@ extension ReactModule: MemberMacro {
   }
   
   /// Reports `@ReactMethod` functions of a class that are exported to JavaScript under the same name.
-  private static func diagnoseDuplicateNames(in classDecl: ClassDeclSyntax, context: some MacroExpansionContext) {
+  static func diagnoseDuplicateNames(in classDecl: ClassDeclSyntax, context: some MacroExpansionContext) {
     var jsNames = Set<String>()
     
     for member in classDecl.memberBlock.members {

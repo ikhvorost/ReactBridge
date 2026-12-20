@@ -53,6 +53,8 @@ extension ReactView: MemberMacro {
         throw Diagnostic(node: classDecl.name, message: ErrorMessage.mustInherit(className: className, superclassName: "RCTViewManager", orExisting: "view manager"))
       }
       
+      ReactModule.diagnoseDuplicateNames(in: classDecl, context: context)
+      
       // Error: nil argument
       try node.validateNoNilArguments()
       
