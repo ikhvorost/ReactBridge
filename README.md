@@ -1,6 +1,6 @@
 # ReactBridge
 
-[![Swift 6.4, 6.3, 6.2, 6.1](https://img.shields.io/badge/Swift-6.4%20|%206.3%20|%206.2%20|%206.1-f48041.svg?style=flat&logo=swift)](https://developer.apple.com/swift)
+[![Swift 6.4, 6.3](https://img.shields.io/badge/Swift-6.4%20|%206.3-f48041.svg?style=flat&logo=swift)](https://developer.apple.com/swift)
 ![Platforms: iOS, macOS, tvOS, visionOS, watchOS](https://img.shields.io/badge/Platforms-iOS%20|%20macOS%20|%20tvOS%20|%20visionOS%20|%20watchOS%20-blue.svg?style=flat&logo=apple)
 [![Swift Package Manager: compatible](https://img.shields.io/badge/Swift%20Package%20Manager-compatible-4BC51D.svg?style=flat&logo=apple)](https://swift.org/package-manager/)
 [![React Native: 0.60](https://img.shields.io/badge/React%20Native-0.60-61dafb.svg?style=flat&logo=react)](https://reactnative.dev/)
@@ -61,8 +61,8 @@ NativeModules.Calendar.createEvent('Wedding', 'Las Vegas');
 
 ## Requirements
 
-- Xcode 16.3 or later.
-- Swift 6.1 or later.
+- Xcode 26.4 or later.
+- Swift 6.3 or later.
 - React Native 0.60 or later. The package builds on the `RCTBridgeModule` / `RCTViewManager` bridge API, so with the New Architecture it depends on React Native's interoperability layer.
 - Minimum deployment targets: iOS 13, macOS 10.15, tvOS 13, visionOS 1, watchOS 6. React Native itself only supports a subset of these platforms.
 
@@ -601,7 +601,7 @@ The macros check the declaration they are attached to and report these problems 
 
 The macros generate the members that `RCT_EXPORT_MODULE`, `RCT_EXPORT_METHOD` and `RCT_EXPORT_VIEW_PROPERTY` produce in Objective-C:
 
-- `@ReactModule` and `@ReactView` add a registration of the class with `RCTRegisterModule`, plus `moduleName()`, `requiresMainQueueSetup()` and, if you pass `methodQueue`, a `methodQueue` property. With Swift 6.3 or later the registration runs from a module initialization function, with earlier compilers from an `@objc` `_registerModule()` method.
+- `@ReactModule` and `@ReactView` add a registration of the class with `RCTRegisterModule`, plus `moduleName()`, `requiresMainQueueSetup()` and, if you pass `methodQueue`, a `methodQueue` property. The registration runs from a module initialization function.
 - `@ReactMethod` adds an `@objc` `__rct_export__...` function that returns the JavaScript name, the Objective-C selector and the `isSync` flag of the method.
 - `@ReactProperty` adds an `@objc` `propConfig_<name>()` function that returns the Objective-C type and the key path of the property.
 

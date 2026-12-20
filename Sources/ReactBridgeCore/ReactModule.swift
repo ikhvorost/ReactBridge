@@ -33,9 +33,7 @@ open class ReactModule {
 
 extension ReactModule: MemberMacro {
 
-  /// The module registration: Swift 6.3 or later supports module initialization functions (`@section`).
-  // Only the variant for the current compiler is compiled, so the other one doesn't count as uncovered code.
-#if compiler(>=6.3)
+  /// The module registration with a module initialization function (`@section`).
   static func moduleInitializer(name: String) -> DeclSyntax {
     """
     @section("__DATA,__mod_init_func")
@@ -44,16 +42,6 @@ extension ReactModule: MemberMacro {
     }
     """
   }
-#else
-  // Deprecated from Swift 6.3
-  static func moduleInitializer(name: String) -> DeclSyntax {
-    """
-    @objc static nonisolated func _registerModule() {
-      RCTRegisterModule(self)
-    }
-    """
-  }
-#endif
   
   /// Members that match `RCTBridgeModule` requirements must be as accessible as the class.
   static func accessModifier(of classDecl: ClassDeclSyntax) -> String {

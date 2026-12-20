@@ -23,16 +23,7 @@
 //  THE SOFTWARE.
 //
 
-#import <objc/runtime.h>
 #import "ReactBridgeUtils.h"
-
-// Defined in ReactBridge.swift. ReactBridgeUtils is only linked as part of the ReactBridge product,
-// so the linker resolves this symbol.
-extern bool ReactBridge_isSwiftVersion63(void);
-
-#define let __auto_type const
-#define var __auto_type
-
 
 // From RCTBridgeModule.h
 typedef struct RCTMethodInfo {
@@ -40,48 +31,6 @@ typedef struct RCTMethodInfo {
   const char * objcName;
   BOOL isSync;
 } RCTMethodInfo;
-
-static void class_performClassSelector(Class class, SEL selector) {
-  unsigned int count = 0;
-  let methods = class_copyMethodList(object_getClass(class), &count);
-  
-  for (var i = 0; i < count; i++) {
-    Method method = methods[i];
-    let methodSelector = method_getName(method);
-    if (sel_isEqual(methodSelector, selector)) {
-      let imp = method_getImplementation(method);
-      ((void (*)(Class, SEL))imp)(class, selector);
-      break;
-    }
-  }
-      
-  free(methods);
-}
-
-__attribute__((constructor))
-static void load() {
-  // Use module initialization functions (constructors) for Swift 6.3 or later
-  if (ReactBridge_isSwiftVersion63()) {
-    return;
-  }
-  
-  let selector = @selector(_registerModule);
-  
-  var count = objc_getClassList(NULL, 0);
-  let classes = (Class *)malloc(sizeof(Class) * count);
-  count = objc_getClassList(classes, count);
-  
-  dispatch_apply(count, DISPATCH_APPLY_AUTO, ^(size_t index) {
-    Class class = classes[index];
-    let className = class_getName(class);
-    // Check only swift classes
-    if (strstr(className, ".")) {
-      class_performClassSelector(class, selector);
-    }
-  });
-  
-  free(classes);
-}
 
 @implementation ReactBridgeUtils
 
