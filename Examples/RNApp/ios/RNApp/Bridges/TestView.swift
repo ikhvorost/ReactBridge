@@ -65,6 +65,12 @@ final class TestViewManager: RCTViewManager {
     forView?.customValue = value.map { "custom:" + $0 }
   }
 
+  /// A method of the view manager that JavaScript calls with the React tag of a view.
+  @ReactMethod
+  @objc func setTitle(_ reactTag: NSNumber, _ title: String) {
+    (bridge.uiManager.view(forReactTag: reactTag) as? NativeTestView)?.title = title
+  }
+
   override func view() -> UIView {
     NativeTestView()
   }

@@ -5,8 +5,9 @@
  * @format
  */
 
-import React from 'react';
+import React, {useEffect, useRef} from 'react';
 import {
+  findNodeHandle,
   NativeEventEmitter,
   NativeModules,
   requireNativeComponent,
@@ -34,7 +35,7 @@ const viewEvents: Record<string, string> = {};
 export function startJSEvaluator(): void {
   Object.assign(globalThis, { NativeModules, TestModule, TestEmitter, NativeEventEmitter, viewEvents });
 
-  const emitter = new NativeEventEmitter<{ Evaluate: [EvaluateEvent] }>(JSEvaluator);
+  const emitter = new NativeEventEmitter(JSEvaluator);
   emitter.addListener('Evaluate', async ({ id, source }: EvaluateEvent) => {
     try {
       // Indirect `eval` runs the source in the global scope.
@@ -62,8 +63,16 @@ const NativeTestView = requireNativeComponent<TestViewProps>('TestView');
 
 /** Renders the native test view with every kind of property. */
 export function ReactBridgeTestView(): React.JSX.Element {
+  const ref = useRef<React.ElementRef<typeof NativeTestView>>(null);
+
+  // Native tests call methods of the view manager with the React tag of the view.
+  useEffect(() => {
+    Object.assign(globalThis, { testViewTag: () => findNodeHandle(ref.current) });
+  }, []);
+
   return (
     <NativeTestView
+      ref={ref}
       style={styles.view}
       title="Hello"
       radius={8}

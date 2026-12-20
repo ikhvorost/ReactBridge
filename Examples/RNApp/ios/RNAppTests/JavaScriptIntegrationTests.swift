@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import React
 import Testing
 import UIKit
 @testable import RNApp
@@ -144,6 +145,15 @@ struct NativeViewTests {
     #expect(try await view(\.title) == "Hello")
   }
 
+  @Test("Method of the view manager")
+  func method() async throws {
+    let tag = try await eventually("View tag", timeout: 30) {
+      try? await JSEvaluator.evaluate("testViewTag()") as? Double
+    }
+    _ = try await JSEvaluator.evaluate("NativeModules.TestView.setTitle(\(Int(tag)), 'Changed')")
+    #expect(try await view { $0.title == "Changed" ? $0.title : nil } == "Changed")
+  }
+
   @Test("Property with a key path")
   func keyPath() async throws {
     #expect(try await view { $0.configuration.radius > 0 ? $0.configuration.radius : nil } == 8)
@@ -184,6 +194,13 @@ struct NativeViewTests {
 
 @Suite("Module registration")
 struct ModuleRegistrationTests {
+
+  @Test("Legacy architecture")
+  func legacyArchitecture() async throws {
+    #expect(!RCTIsNewArchEnabled())
+    // The legacy renderer doesn't install the Fabric UI manager in JavaScript.
+    #expect(try await JSEvaluator.evaluate("globalThis.nativeFabricUIManager == null") as? Bool == true)
+  }
 
   @Test("Default name is the class name")
   func defaultName() async throws {

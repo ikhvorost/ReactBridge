@@ -27,7 +27,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>RCTNewArchEnabled</key>
-	<true/>
+	<false/>
 	<key>RCTUseAssetCatalog</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

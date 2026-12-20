@@ -5,6 +5,9 @@ require Pod::Executable.execute_command('node', ['-p',
     {paths: [process.argv[1]]},
   )', __dir__]).strip
 
+# React Native 0.81 is the last version that can run the legacy architecture, which the tests use.
+ENV['RCT_NEW_ARCH_ENABLED'] = '0'
+
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
 
@@ -26,5 +29,17 @@ target 'RNApp' do
       config[:reactNativePath],
       :mac_catalyst_enabled => false
     )
+
+    # fmt 11.0.2 (bundled with React Native 0.81) doesn't compile with `consteval` in Xcode 26.4 or later.
+    # It defines `FMT_USE_CONSTEVAL` unconditionally, so the header is patched: https://github.com/fmtlib/fmt/issues/4740
+    fmt_base = File.join(installer.sandbox.root, 'fmt', 'include', 'fmt', 'base.h')
+    if File.exist?(fmt_base)
+      content = File.read(fmt_base)
+      patched = content.sub(/^(#elif defined\(__cpp_consteval\)\n#  define FMT_USE_CONSTEVAL) 1$/, '\\1 0')
+      if patched != content
+        File.chmod(0o644, fmt_base)
+        File.write(fmt_base, patched)
+      end
+    end
   end
 end
