@@ -6,6 +6,13 @@ import ReactBridge
 @ReactModule(jsName: "TestModule", methodQueue: .main)
 final class TestModule: NSObject, RCTBridgeModule {
 
+  // MARK: Constants
+
+  /// React Native reads the constants once and exposes them as properties of the JavaScript module.
+  @objc func constantsToExport() -> [AnyHashable: Any]! {
+    ["answer": 42, "greeting": "hello", "nested": ["flag": true]]
+  }
+
   // MARK: Arguments
   // Each method resolves with the arguments it received, so a test can compare them.
 

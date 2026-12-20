@@ -214,6 +214,13 @@ struct ModuleRegistrationTests {
     #expect(MainQueueSetupModule.requiresMainQueueSetup())
   }
 
+  @Test("Constants to export")
+  func constantsToExport() async throws {
+    #expect(try await JSEvaluator.evaluate("TestModule.answer") as? Double == 42)
+    #expect(try await JSEvaluator.evaluate("TestModule.greeting") as? String == "hello")
+    #expect(try await JSEvaluator.evaluate("TestModule.nested.flag") as? Bool == true)
+  }
+
   @Test("RCTInvalidating module")
   func invalidating() async throws {
     // React Native finds `invalidate()` through the protocol, so it doesn't need to be exported.
