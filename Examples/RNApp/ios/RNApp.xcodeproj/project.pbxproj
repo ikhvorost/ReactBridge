@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 54;
+	objectVersion = 60;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -11,6 +11,7 @@
 		1E45B861D2B4D08E4ACFDF34 /* libPods-RNAppTests.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B86D7669FA49B5A47815A642 /* libPods-RNAppTests.a */; };
 		41657F4B30AB46948626E1EB /* DefaultModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 231FFA5676B0E03B1BDA61C1 /* DefaultModule.swift */; };
 		4246196A4B96D6E09833F90E /* TypesModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C82F94C2CE4929FB52ACC02 /* TypesModule.swift */; };
+		5E2C4CE530D8089300CF0997 /* InvalidatingModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E2C4CE430D8089300CF0997 /* InvalidatingModule.swift */; };
 		63C094B47868F09D9723F072 /* TestModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6499CEB7D228A11AE12D63E8 /* TestModule.swift */; };
 		6A6CA5DF7BD6D0DA1F5A8088 /* JavaScriptIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DF040C474DCBB0FCAD18472 /* JavaScriptIntegrationTests.swift */; };
 		6FB3490B3468DDD1AF393A35 /* Eventually.swift in Sources */ = {isa = PBXBuildFile; fileRef = 483C103C35719F601B23765F /* Eventually.swift */; };
@@ -51,10 +52,11 @@
 		5709B34CF0A7D63546082F79 /* Pods-RNApp.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RNApp.release.xcconfig"; path = "Target Support Files/Pods-RNApp/Pods-RNApp.release.xcconfig"; sourceTree = "<group>"; };
 		5C82F94C2CE4929FB52ACC02 /* TypesModule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TypesModule.swift; sourceTree = "<group>"; };
 		5DCACB8F33CDC322A6C60F78 /* libPods-RNApp.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-RNApp.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		5E2C4CE430D8089300CF0997 /* InvalidatingModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvalidatingModule.swift; sourceTree = "<group>"; };
 		6499CEB7D228A11AE12D63E8 /* TestModule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TestModule.swift; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = RNApp/AppDelegate.swift; sourceTree = "<group>"; };
 		761780EE2CA45674006654EF /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = RNApp/SceneDelegate.swift; sourceTree = "<group>"; };
-		77244F9196191FB16D0D618F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = RNApp/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		77244F9196191FB16D0D618F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = RNApp/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = RNApp/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		9432E7FE418085E8A5FA94A3 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		A9E83F7C8CE00EEEA340CEAD /* Pods-RNApp-RNAppTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RNApp-RNAppTests.release.xcconfig"; path = "Target Support Files/Pods-RNApp-RNAppTests/Pods-RNApp-RNAppTests.release.xcconfig"; sourceTree = "<group>"; };
@@ -126,6 +128,7 @@
 				6499CEB7D228A11AE12D63E8 /* TestModule.swift */,
 				0272DB4D807EC7849BE4CEFC /* TestView.swift */,
 				5C82F94C2CE4929FB52ACC02 /* TypesModule.swift */,
+				5E2C4CE430D8089300CF0997 /* InvalidatingModule.swift */,
 			);
 			name = Bridges;
 			path = RNApp/Bridges;
@@ -147,7 +150,6 @@
 			children = (
 				2DF040C474DCBB0FCAD18472 /* JavaScriptIntegrationTests.swift */,
 			);
-			name = RNAppTests;
 			path = RNAppTests;
 			sourceTree = "<group>";
 		};
@@ -272,7 +274,7 @@
 			);
 			mainGroup = 83CBB9F61A601CBA00E9B192;
 			packageReferences = (
-				8A289761DB3445AF20848EBA /* XCLocalSwiftPackageReference ".." */,
+				8A289761DB3445AF20848EBA /* XCLocalSwiftPackageReference "../../.." */,
 			);
 			productRefGroup = 83CBBA001A601CBA00E9B192 /* Products */;
 			projectDirPath = "";
@@ -328,9 +330,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-RNApp/Pods-RNApp-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-RNApp/Pods-RNApp-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -389,9 +395,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-RNApp/Pods-RNApp-resources-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Copy Pods Resources";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-RNApp/Pods-RNApp-resources-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -411,6 +421,7 @@
 				F7503E3BEBF95B5602C46713 /* JSEvaluator.swift in Sources */,
 				D202D58A62F56FD04E9608DD /* UIColor+RGBA.swift in Sources */,
 				41657F4B30AB46948626E1EB /* DefaultModule.swift in Sources */,
+				5E2C4CE530D8089300CF0997 /* InvalidatingModule.swift in Sources */,
 				B86BEE9E19FA5C45FD369801 /* DefaultView.swift in Sources */,
 				B5928ACD28CAB57978BB0BD3 /* MainQueueSetupModule.swift in Sources */,
 				8E9D968160A7397B16882DD0 /* TestEmitter.swift in Sources */,
@@ -721,7 +732,7 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		8A289761DB3445AF20848EBA /* XCLocalSwiftPackageReference ".." */ = {
+		8A289761DB3445AF20848EBA /* XCLocalSwiftPackageReference "../../.." */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../../..;
 		};

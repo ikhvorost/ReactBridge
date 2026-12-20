@@ -214,6 +214,18 @@ struct ModuleRegistrationTests {
     #expect(MainQueueSetupModule.requiresMainQueueSetup())
   }
 
+  @Test("RCTInvalidating module")
+  func invalidating() async throws {
+    // React Native finds `invalidate()` through the protocol, so it doesn't need to be exported.
+    let module = InvalidatingModule()
+    #expect((module as AnyObject) is RCTInvalidating)
+    module.invalidate()
+    #expect(module.invalidateCount == 1)
+
+    #expect(try await JSEvaluator.evaluate("NativeModules.InvalidatingModule.ping()") as? String == "pong")
+    #expect(try await JSEvaluator.evaluate("typeof NativeModules.InvalidatingModule.invalidate") as? String == "undefined")
+  }
+
   @Test("Public and open classes")
   func accessLevels() {
     #expect(PublicModule.moduleName() == "PublicModule")
