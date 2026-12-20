@@ -196,6 +196,16 @@ struct ModuleRegistrationTests {
     #expect(!DefaultModule.requiresMainQueueSetup())
     #expect(MainQueueSetupModule.requiresMainQueueSetup())
   }
+
+  @Test("Public and open classes")
+  func accessLevels() {
+    #expect(PublicModule.moduleName() == "PublicModule")
+    #expect(!PublicModule.requiresMainQueueSetup())
+    #expect(OpenModule.moduleName() == "OpenModule")
+    #expect(PublicView.moduleName() == "PublicView")
+    #expect(PublicView.requiresMainQueueSetup())
+    #expect(PublicView().methodQueue == DispatchQueue.main)
+  }
 }
 
 @Suite("Supported types")

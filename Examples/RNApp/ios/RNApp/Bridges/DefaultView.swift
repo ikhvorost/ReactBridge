@@ -9,3 +9,11 @@ final class DefaultView: RCTViewManager {
     UIView()
   }
 }
+
+/// A public view manager: the generated overrides must be as accessible as the class.
+@ReactView
+public final class PublicView: RCTViewManager {
+  public override func view() -> UIView {
+    UIView()
+  }
+}

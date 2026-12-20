@@ -882,11 +882,11 @@ func indented(_ decl: DeclSyntax, by spaces: Int, firstLine: Bool = true) -> Str
     "ReactModule": ReactModule.self
   ]
   
-  func methods(className: String, jsName: String? = nil, requiresMainQueueSetup: Bool = false, override: Bool = false) -> String {
+  func methods(className: String, jsName: String? = nil, requiresMainQueueSetup: Bool = false, override: Bool = false, access: String = "") -> String {
     let members = [
       initializeModule(name: className),
-      ReactModule.moduleName(name: "\"\(jsName ?? className)\"", override: override),
-      ReactModule.requiresMainQueueSetup(value: requiresMainQueueSetup, override: override),
+      ReactModule.moduleName(name: "\"\(jsName ?? className)\"", override: override, access: access),
+      ReactModule.requiresMainQueueSetup(value: requiresMainQueueSetup, override: override, access: access),
     ]
     return "\n" + members.map { indented($0, by: 4) }.joined(separator: "\n\n")
   }
@@ -1119,6 +1119,42 @@ func indented(_ decl: DeclSyntax, by spaces: Int, firstLine: Bool = true) -> Str
           class Module: NSObject, RCTBridgeModule {
         \(members)
           }
+        }
+        """,
+        macros: macros
+      )
+    }
+  }
+  
+  @Test func accessLevels() {
+    for (modifier, access) in [("public", "public "), ("open", "public "), ("package", "package "), ("private", ""), ("internal", "")] {
+      // module
+      assertMacroExpansion(
+        """
+        @ReactModule
+        \(modifier) class Module: NSObject, RCTBridgeModule {
+        }
+        """,
+        expandedSource:
+        """
+        \(modifier) class Module: NSObject, RCTBridgeModule {
+        \(methods(className: "Module", access: access))
+        }
+        """,
+        macros: macros
+      )
+      
+      // inherited module
+      assertMacroExpansion(
+        """
+        @ReactModule
+        \(modifier) class Module: RCTEventEmitter {
+        }
+        """,
+        expandedSource:
+        """
+        \(modifier) class Module: RCTEventEmitter {
+        \(methods(className: "Module", override: true, access: access))
         }
         """,
         macros: macros
@@ -1605,12 +1641,12 @@ func indented(_ decl: DeclSyntax, by spaces: Int, firstLine: Bool = true) -> Str
     "ReactView": ReactView.self,
   ]
   
-  func methods(className: String, jsName: String? = nil) -> String {
+  func methods(className: String, jsName: String? = nil, access: String = "") -> String {
     let members = [
       initializeModule(name: className),
-      ReactModule.moduleName(name: "\"\(jsName ?? className)\"", override: true),
-      ReactModule.requiresMainQueueSetup(value: true, override: true),
-      ReactModule.methodQueue(queue: ".main", override: true),
+      ReactModule.moduleName(name: "\"\(jsName ?? className)\"", override: true, access: access),
+      ReactModule.requiresMainQueueSetup(value: true, override: true, access: access),
+      ReactModule.methodQueue(queue: ".main", override: true, access: access),
     ]
     return "\n" + members.map { indented($0, by: 4) }.joined(separator: "\n\n")
   }
@@ -1684,6 +1720,25 @@ func indented(_ decl: DeclSyntax, by spaces: Int, firstLine: Bool = true) -> Str
         class View<T>: RCTViewManager {}
         """,
         diagnostics: [diagnostic],
+        macros: macros
+      )
+    }
+  }
+  
+  @Test func accessLevels() {
+    for (modifier, access) in [("public", "public "), ("open", "public "), ("package", "package "), ("private", ""), ("internal", "")] {
+      assertMacroExpansion(
+        """
+        @ReactView
+        \(modifier) class View: RCTViewManager {
+        }
+        """,
+        expandedSource:
+        """
+        \(modifier) class View: RCTViewManager {
+        \(methods(className: "View", access: access))
+        }
+        """,
         macros: macros
       )
     }

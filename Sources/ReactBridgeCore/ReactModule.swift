@@ -55,25 +55,34 @@ extension ReactModule: MemberMacro {
   }
 #endif
   
-  static func moduleName(name: String, override: Bool = false) -> DeclSyntax {
+  /// Members that match `RCTBridgeModule` requirements must be as accessible as the class.
+  static func accessModifier(of classDecl: ClassDeclSyntax) -> String {
+    let modifiers = classDecl.modifiers.map { $0.name.text }
+    if modifiers.contains("public") || modifiers.contains("open") {
+      return "public "
+    }
+    return modifiers.contains("package") ? "package " : ""
+  }
+  
+  static func moduleName(name: String, override: Bool = false, access: String = "") -> DeclSyntax {
     """
-    @objc \(raw: override ? "override " : "")nonisolated class func moduleName() -> String! {
+    @objc \(raw: access)\(raw: override ? "override " : "")nonisolated class func moduleName() -> String! {
       \(raw: name)
     }
     """
   }
   
-  static func requiresMainQueueSetup(value: Bool, override: Bool = false) -> DeclSyntax {
+  static func requiresMainQueueSetup(value: Bool, override: Bool = false, access: String = "") -> DeclSyntax {
     """
-    @objc \(raw: override ? "override " : "")nonisolated class func requiresMainQueueSetup() -> Bool {
+    @objc \(raw: access)\(raw: override ? "override " : "")nonisolated class func requiresMainQueueSetup() -> Bool {
       \(raw: value)
     }
     """
   }
   
-  static func methodQueue(queue: String, override: Bool = false) -> DeclSyntax {
+  static func methodQueue(queue: String, override: Bool = false, access: String = "") -> DeclSyntax {
     """
-    @objc \(raw: override ? "override " : "")nonisolated var methodQueue: DispatchQueue {
+    @objc \(raw: access)\(raw: override ? "override " : "")nonisolated var methodQueue: DispatchQueue {
       \(raw: queue)
     }
     """
@@ -138,14 +147,16 @@ extension ReactModule: MemberMacro {
       let jsName = arguments["jsName"]?.stringValue ?? "\"\(className)\""
       let mainQueueSetup = arguments["requiresMainQueueSetup"]?.boolValue == true
       
+      let access = accessModifier(of: classDecl)
+      
       var items: [DeclSyntax] = [
         moduleInitializer(name: className),
-        moduleName(name: jsName, override: override),
-        requiresMainQueueSetup(value: mainQueueSetup, override: override),
+        moduleName(name: jsName, override: override, access: access),
+        requiresMainQueueSetup(value: mainQueueSetup, override: override, access: access),
       ]
       
       if let queue = arguments["methodQueue"]?.stringValue {
-        items.append(methodQueue(queue: queue, override: override))
+        items.append(methodQueue(queue: queue, override: override, access: access))
       }
       
       return items

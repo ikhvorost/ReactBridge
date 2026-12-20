@@ -10,3 +10,11 @@ final class DefaultModule: NSObject, RCTBridgeModule {
     "hello"
   }
 }
+
+/// A public module: the generated members must be public to satisfy the public `RCTBridgeModule` protocol.
+@ReactModule
+public final class PublicModule: NSObject, RCTBridgeModule {}
+
+/// An open module that can be subclassed.
+@ReactModule
+open class OpenModule: NSObject, RCTBridgeModule {}

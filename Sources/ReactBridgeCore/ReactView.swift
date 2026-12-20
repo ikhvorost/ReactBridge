@@ -58,11 +58,13 @@ extension ReactView: MemberMacro {
       
       let jsName = node.arguments()["jsName"]?.stringValue ?? "\"\(className)\""
       
+      let access = ReactModule.accessModifier(of: classDecl)
+      
       return [
         ReactModule.moduleInitializer(name: className),
-        ReactModule.moduleName(name: jsName, override: true),
-        ReactModule.requiresMainQueueSetup(value: true, override: true),
-        ReactModule.methodQueue(queue: ".main", override: true)
+        ReactModule.moduleName(name: jsName, override: true, access: access),
+        ReactModule.requiresMainQueueSetup(value: true, override: true, access: access),
+        ReactModule.methodQueue(queue: ".main", override: true, access: access)
       ]
     }
     catch let diagnostic as Diagnostic {
