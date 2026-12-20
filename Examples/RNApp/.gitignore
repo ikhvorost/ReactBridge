@@ -1,0 +1,21 @@
+.DS_Store
+
+# Xcode
+build/
+DerivedData
+xcuserdata
+*.xcuserstate
+**/.xcode.env.local
+
+# CocoaPods
+**/Pods/
+
+# Node
+node_modules/
+npm-debug.log
+
+# JavaScript bundle
+*.jsbundle
+
+# Metro
+.metro-health-check*

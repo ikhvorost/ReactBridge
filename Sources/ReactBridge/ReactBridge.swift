@@ -73,7 +73,7 @@ public macro ReactModule(
 ///   - jsName: JavaScript method name. If omitted, the JavaScript method name will match the method name.
 ///   - isSync: Calling the method asynchronously or synchronously. If value is `true` the method is called from JavaScript synchronously on the JavaScript thread. Defaults to `false`.
 ///
-@attached(peer, names: prefixed(__rct_export__))
+@attached(peer, names: arbitrary)
 public macro ReactMethod(jsName: String? = nil, isSync: Bool = false) = #externalMacro(module: "ReactBridgeMacros", type: "ReactMethod")
 
 /// The macro exports and registers a class as a native UI component for React Native.

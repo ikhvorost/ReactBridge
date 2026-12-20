@@ -1,0 +1,32 @@
+{
+  "configurations" : [
+    {
+      "id" : "FB73AC73-9B27-45FF-A15A-F00139889341",
+      "name" : "Configuration 1",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "codeCoverage" : {
+      "targets" : [
+        {
+          "containerPath" : "container:",
+          "identifier" : "ReactBridge",
+          "name" : "ReactBridge"
+        }
+      ]
+    }
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:",
+        "identifier" : "ReactBridgeTests",
+        "name" : "ReactBridgeTests"
+      }
+    }
+  ],
+  "version" : 1
+}
