@@ -22,7 +22,8 @@ jobs:
     - name: Test
       run: |
         swift test --enable-code-coverage
-        xcrun llvm-cov export -format="lcov" .build/debug/ReactBridgePackageTests.xctest/contents/macos/ReactBridgePackageTests -instr-profile .build/debug/codecov/default.profdata -ignore-filename-regex='/Tests/' -ignore-filename-regex='ReactBridgeMacros.swift' > info.lcov
+        TEST_BINARY=$(find .build/debug/ -path '*.xctest/Contents/MacOS/*' -type f | head -1)
+        xcrun llvm-cov export -format="lcov" "$TEST_BINARY" -instr-profile .build/debug/codecov/default.profdata -ignore-filename-regex='/Tests/' -ignore-filename-regex='/.build/' -ignore-filename-regex='ReactBridgeMacros.swift' > info.lcov
     
     - name: Codecov
       uses: codecov/codecov-action@v3
