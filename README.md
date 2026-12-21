@@ -234,6 +234,29 @@ const location = Calendar.defaultLocation();
 > **Note**
 > The return type must be a class type or `Any`. A method with a return type that is not marked `isSync: true` produces a compiler warning.
 
+**Method names and overloads**
+
+By default the JavaScript method name matches the Swift method name. Use the `jsName` argument to change it, for example to give overloaded methods unique JavaScript names:
+
+``` swift
+@ReactMethod(jsName: "createEventAt")
+@objc func createEvent(title: String, location: String) {}
+
+@ReactMethod(jsName: "createEventOn")
+@objc func createEvent(title: String, date: Date) {}
+```
+
+Overloads are allowed when their Objective-C selectors differ. To set the selector yourself, use an explicit `@objc(name:)` attribute. The macro builds the exported selector from it:
+
+``` swift
+@ReactMethod
+@objc(createEvent:at:)
+func createEvent(_ title: String, location: String) {}
+```
+
+> **Note**
+> Two methods in a class can't be exported under the same JavaScript name.
+
 **Queues**
 
 By default a module is initialized on a global queue and its methods are called on a global queue. If the module touches UIKit or has to be ready before any JavaScript runs, use the `requiresMainQueueSetup` and `methodQueue` arguments:
@@ -246,6 +269,16 @@ class CalendarModule: NSObject, RCTBridgeModule {
 
 > **Note**
 > `@ReactView` always sets `requiresMainQueueSetup` to `true` and `methodQueue` to `.main`.
+
+**Access control**
+
+The generated `moduleName()`, `requiresMainQueueSetup()` and `methodQueue` members get the same access level as the class (`public`, `open` or `package`), so a module declared in a Swift package works without extra changes:
+
+``` swift
+@ReactModule
+public class CalendarModule: NSObject, RCTBridgeModule {
+}
+```
 
 **Inheritance**
 
@@ -302,14 +335,30 @@ import UIKit
 @ReactView
 class MapView: RCTViewManager {
 
-  override func view() -> UIView {
+  override func view() -> UIView! {
     MKMapView()
   }
 }
 ```
 
 > **Note**
-> The Native UI Component examples use `UIKit` and `MapKit`, so they apply to iOS and tvOS. The JavaScript component name comes from the class name (`MapView`) or from the `jsName` argument of `@ReactView`.
+> The Native UI Component examples use `UIKit` and `MapKit`, so they apply to iOS and tvOS. 
+
+The JavaScript component name comes from the class name (`MapView`). Use the `jsName` argument of `@ReactView` to set another name:
+
+``` swift
+@ReactView(jsName: "NativeMap")
+class MapView: RCTViewManager {
+
+  override func view() -> UIView! {
+    MKMapView()
+  }
+}
+```
+
+``` js
+const NativeMap = requireNativeComponent('NativeMap');
+```
 
 Then you need a little bit of JavaScript to make this a usable React component:
 
@@ -335,7 +384,7 @@ class MapView: RCTViewManager {
   @ReactProperty
   var zoomEnabled: Bool?
 
-  override func view() -> UIView {
+  override func view() -> UIView! {
     MKMapView()
   }
 }
@@ -386,7 +435,7 @@ class MapView: RCTViewManager {
     forView?.setRegion(region, animated: true)
   }
   
-  override func view() -> UIView {
+  override func view() -> UIView! {
     MKMapView()
   }
 }
@@ -427,7 +476,7 @@ class MapView: RCTViewManager {
   @ReactProperty
   var onRegionChange: RCTBubblingEventBlock?
   
-  override func view() -> UIView {
+  override func view() -> UIView! {
     let mapView = NativeMapView()
     mapView.delegate = self
     return mapView
@@ -556,7 +605,7 @@ The macro exports a property of a native view to JavaScript.
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
 | `keyPath` | `String?` | `nil` | Key path in the view where the value is set. If omitted, it matches the property name. |
-| `isCustom` | `Bool` | `false` | If `true`, the value is handled by a custom setter on the view manager: `@objc func set_Name(_ value: Type, forView: ViewType?, withDefaultView: ViewType?)`. |
+| `isCustom` | `Bool` | `false` | If `true`, the value is handled by a custom setter on the view manager: `@objc func set_Name(_ value: Type, forView: ViewType?, withDefaultView: ViewType?)`. `keyPath` is ignored in this case. |
 
 ### Supported types
 
@@ -572,11 +621,11 @@ Parameters of `@ReactMethod` functions, return types and `@ReactProperty` types 
 | Any object | `Any`, `AnyObject`, `AnyHashable`, `NSObject` |
 | Blocks | `RCTResponseSenderBlock`, `RCTResponseErrorBlock`, `RCTPromiseResolveBlock`, `RCTPromiseRejectBlock`, `RCTDirectEventBlock`, `RCTBubblingEventBlock`, `RCTCapturingEventBlock` |
 
-Types can be qualified with a module (`Foundation.Date`). Any other type produces the `type is not supported` error. A return type of a method must be a class type or `Any`, so numbers and structures can't be returned.
+Types can be qualified with one of these modules: `Swift`, `Foundation`, `CoreGraphics`, `UIKit`, `AppKit`, `React` (for example `Foundation.Date`). Mutable collections such as `NSMutableArray` are not supported because React Native has no converters for them. Any other type produces the `type is not supported` error. A return type of a method must be a class type or `Any`, so numbers and structures can't be returned.
 
 ### Compile-time diagnostics
 
-The macros check the declaration they are attached to and report these problems in Xcode:
+The macros check the declaration they are attached to and report these problems in Xcode. Every message starts with `ReactBridge: `.
 
 | Message | Cause |
 | --- | --- |
@@ -593,6 +642,7 @@ The macros check the declaration they are attached to and report these problems 
 | `Functions with a defined return type should be synchronous` | A warning: a `@ReactMethod` function returns a value without `isSync: true`. |
 | `can only be applied to a single variable` | `@ReactProperty` is attached to something other than a variable. |
 | `has not been given an explicit type` | A `@ReactProperty` variable has no type annotation. |
+| `type is not supported` | A parameter, return type or `@ReactProperty` type is not in [Supported types](#supported-types). |
 | `can only be used in a class marked with @ReactView` | `@ReactProperty` is used outside a `@ReactView` class. |
 | `can only be used in a class marked with @ReactModule or @ReactView` | `@ReactMethod` is used outside of such a class. |
 | `can't be nil, omit the argument to use the default value` | A macro argument is explicitly set to `nil`. |
