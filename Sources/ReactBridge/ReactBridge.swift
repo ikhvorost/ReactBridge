@@ -29,6 +29,7 @@ import Foundation
 /// The macro exports and registers a class as a native module for React Native.
 ///
 /// Attach this macro to your class definition to automatically register your module with the bridge when it loads.
+/// The generated `moduleName()`, `requiresMainQueueSetup()` and `methodQueue` members get the same access level as the class (`public`, `open` or `package`).
 ///
 ///     @ReactModule
 ///     class Calendar: NSObject, RCTBridgeModule {
@@ -36,7 +37,7 @@ import Foundation
 ///
 /// - Parameters:
 ///   - jsName: JavaScript module name. If omitted, the JavaScript module name will match the class name.
-///   - requiresMainQueueSetup: Let React Native know if your module needs to be initialized on the main queue, before any JavaScript code executes. If value is `false` an class initializer will be called on a global queue. Defaults to `false`.
+///   - requiresMainQueueSetup: Let React Native know if your module needs to be initialized on the main queue, before any JavaScript code executes. If value is `false` a class initializer will be called on a global queue. Defaults to `false`.
 ///   - methodQueue: The queue that will be used to call all exported methods. By default exported methods will call on a global queue.
 ///
 @attached(member, names: named(moduleName), named(requiresMainQueueSetup), named(methodQueue), prefixed(initialize_))
@@ -49,6 +50,8 @@ public macro ReactModule(
 /// The macro exposes a method of a native module to JavaScript.
 ///
 /// Attach this macro to your method definition to  expose it explicitly to JavaScript.
+/// The method must be marked with `@objc` and can't be `static`, `class`, `async` or `throws`.
+/// A method with a return type must be synchronous (`isSync: true`), otherwise the compiler reports a warning, and the return type must be a class type or `Any`.
 ///
 ///     @ReactModule
 ///     class Calendar: NSObject, RCTBridgeModule {
@@ -67,6 +70,7 @@ public macro ReactMethod(jsName: String? = nil, isSync: Bool = false) = #externa
 /// The macro exports and registers a class as a native UI component for React Native.
 ///
 /// Attach this macro to your class definition to automatically register your native UI component with the bridge when it loads.
+/// The view manager is always initialized on the main queue: `requiresMainQueueSetup` is `true` and `methodQueue` is `.main`.
 ///
 ///     @ReactView
 ///     class MapView: RCTViewManager {
@@ -85,6 +89,7 @@ public macro ReactView(jsName: String? = nil) = #externalMacro(module: "ReactBri
 /// The macro exports a property of a native view to JavaScript.
 ///
 /// Attach this macro to your property definition to exports it explicitly to JavaScript.
+/// The property must have an explicit type, and the target property of the view must be visible to Objective-C.
 ///
 ///     @ReactView
 ///     class MapView: RCTViewManager {
@@ -98,7 +103,7 @@ public macro ReactView(jsName: String? = nil) = #externalMacro(module: "ReactBri
 ///     }
 ///
 /// - Parameters:
-///   - keyPath: An arbitrary key path in the view to set a value.
+///   - keyPath: An arbitrary key path in the view to set a value. If omitted, it matches the property name. It is ignored if `isCustom` is `true`.
 ///   - isCustom: Handling a property with a custom setter `@objc func set_Name(_ value: Type, forView: ViewType?, withDefaultView: ViewType?)` on a native UI component. Defaults to `false`.
 ///
 @attached(peer, names: prefixed(propConfig_))

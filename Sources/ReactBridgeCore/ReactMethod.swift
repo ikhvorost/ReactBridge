@@ -47,6 +47,7 @@ fileprivate extension String {
   }
 }
 
+/// The implementation of the `@ReactMethod` macro.
 open class ReactMethod {
 }
 
@@ -133,6 +134,7 @@ extension ReactMethod: PeerMacro {
     return nil
   }
 
+  /// Generates the `__rct_export__` function that describes the method to React Native.
   public static func expansion(
     of node: AttributeSyntax,
     providingPeersOf declaration: some DeclSyntaxProtocol,

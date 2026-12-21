@@ -28,11 +28,13 @@ import SwiftSyntaxMacros
 import SwiftDiagnostics
 
 
+/// The implementation of the `@ReactView` macro.
 open class ReactView {
 }
 
 extension ReactView: MemberMacro {
   
+  /// Generates the view manager registration and the `moduleName()`, `requiresMainQueueSetup()` and `methodQueue` members of the class.
   public static func expansion(of node: AttributeSyntax, providingMembersOf declaration: some DeclGroupSyntax, conformingTo protocols: [TypeSyntax], in context: some MacroExpansionContext) throws -> [DeclSyntax] {
     do {
       // Error: class

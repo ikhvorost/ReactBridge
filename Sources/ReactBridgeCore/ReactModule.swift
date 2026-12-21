@@ -28,6 +28,7 @@ import SwiftSyntaxMacros
 import SwiftDiagnostics
 
 
+/// The implementation of the `@ReactModule` macro.
 open class ReactModule {
 }
 
@@ -98,6 +99,7 @@ extension ReactModule: MemberMacro {
     }
   }
   
+  /// Generates the module registration and the `moduleName()`, `requiresMainQueueSetup()` and `methodQueue` members of the class.
   public static func expansion(of node: AttributeSyntax, providingMembersOf declaration: some DeclGroupSyntax, conformingTo protocols: [TypeSyntax], in context: some MacroExpansionContext) throws -> [DeclSyntax] {
     do {
       // Error: class

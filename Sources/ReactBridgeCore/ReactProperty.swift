@@ -28,6 +28,7 @@ import SwiftSyntaxMacros
 import SwiftDiagnostics
 
 
+/// The implementation of the `@ReactProperty` macro.
 open class ReactProperty {
 }
 
@@ -41,6 +42,7 @@ extension ReactProperty: PeerMacro {
     """
   }
   
+  /// Generates the `propConfig_<name>()` function that describes the property to React Native.
   public static func expansion(
     of node: AttributeSyntax,
     providingPeersOf declaration: some DeclSyntaxProtocol,
