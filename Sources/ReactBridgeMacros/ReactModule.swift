@@ -29,7 +29,7 @@ import SwiftDiagnostics
 
 
 /// The implementation of the `@ReactModule` macro.
-open class ReactModule {
+class ReactModule {
 }
 
 extension ReactModule: MemberMacro {

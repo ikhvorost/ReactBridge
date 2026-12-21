@@ -29,7 +29,7 @@ import SwiftDiagnostics
 
 
 /// The implementation of the `@ReactView` macro.
-open class ReactView {
+class ReactView {
 }
 
 extension ReactView: MemberMacro {

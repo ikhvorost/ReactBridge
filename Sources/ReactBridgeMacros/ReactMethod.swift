@@ -48,7 +48,7 @@ fileprivate extension String {
 }
 
 /// The implementation of the `@ReactMethod` macro.
-open class ReactMethod {
+class ReactMethod {
 }
 
 extension ReactMethod: PeerMacro {

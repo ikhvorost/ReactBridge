@@ -29,7 +29,7 @@ import SwiftDiagnostics
 
 
 /// The implementation of the `@ReactProperty` macro.
-open class ReactProperty {
+class ReactProperty {
 }
 
 extension ReactProperty: PeerMacro {
