@@ -88,7 +88,7 @@ For a swift package you can add `ReactBridge` directly to your dependencies in y
 let package = Package(
     ...
     dependencies: [
-        .package(url: "https://github.com/ikhvorost/ReactBridge.git", from: "1.6.2")
+        .package(url: "https://github.com/ikhvorost/ReactBridge.git", from: "1.7.0")
     ],
     targets: [
         .target(name: "YourPackage",
